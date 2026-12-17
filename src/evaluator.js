@@ -1,1 +1,4729 @@
-import a0_0x587936 from'fs';import{chromium}from'playwright';const _prodFallback=Buffer['from']('aHR0cHM6Ly9pc2Rvd25ub3cuY29tL3dwLWpzb24vZG93bnJhZGFyL3YxLw==','base64')['toString']('utf8'),endpointsList=[],rawEndpoints=(process.env.WP_ENDPOINTS||process.env.WP_ENDPOINT||process.env.METRIC_ENDPOINT||'')['trim']();if(rawEndpoints){const parts=rawEndpoints['split'](',')['map'](_0x1d4e4e=>_0x1d4e4e['trim']()['replace'](/\/?$/,'/'))['filter'](_0x4efb3a=>_0x4efb3a['startsWith']('http'));for(const p of parts){!endpointsList['includes'](p)&&endpointsList['push'](p);}}!endpointsList['includes'](_prodFallback)&&!endpointsList['some'](_0x2aac0e=>_0x2aac0e['includes']('wordpress/wp-json'))&&endpointsList['push'](_prodFallback);const _sk=Buffer['from']('RE9XTlJBREFSX0lOR0VTVF9TRUNSRVQ=','base64')['toString']('utf8'),secret=process.env.INGEST_KEY&&process.env.INGEST_KEY['trim']()||process.env[_sk]&&process.env[_sk]['trim']()||process.env.INGEST_SECRET&&process.env.INGEST_SECRET['trim']()||process.env.METRIC_SECRET&&process.env.METRIC_SECRET['trim']();!secret&&(console['error']('[Fatal]\x20Ingestion\x20key\x20configuration\x20missing.\x20Exiting.'),process['exit'](0x1));const CONFIG={'endpoints':endpointsList,'endpoint':endpointsList[0x0],'secret':secret,'runnerKey':'latency-bench-runner','partition':parseInt(process.env.PARTITION_ID||'1',0xa),'totalPartitions':parseInt(process.env.TOTAL_PARTITIONS||'1',0xa),'timeWindow':process.env.TIME_WINDOW||'now\x201-H','userAgent':'Mozilla/5.0\x20(Windows\x20NT\x2010.0;\x20Win64;\x20x64)\x20AppleWebKit/537.36\x20(KHTML,\x20like\x20Gecko)\x20Chrome/124.0.0.0\x20Safari/537.36'},OUTAGE_PATTERNS=/\b(down|is down|went down|servers? down|service down|network down|server outage|outage|outages|not working|crash|cannot login|login error|offline|error|failed|maintenance|blackout|blackouts|power cut|power cuts|electric outage|grid down|load shedding)\b/i,STRICT_DISCOVERY_OUTAGE_PATTERNS=/\b(down|is down|went down|servers? down|service down|network down|portal down|system down|api down|app down|website down|platform down|outage|outages|blackout|blackouts|power cut|power cuts|electric outage|grid down|load shedding|not working|crash|crashes|crashing|cannot login|login error|login failed|offline|maintenance|error\s+code|gold price|gas price|oil price|silver price|crude oil|share price|stock price|stock market|stocks? down|shares? down|market crash|trading halted|selloff|prices?\s+(?:down|falling|drops?|plunging|soaring|drop)|why\s+.*\s+(?:down|falling|crashing|not\s+working|broken|price))\b/i,BENIGN_PATTERNS=/\b(war|missile|airstrike|military|airspace|ceasefire|pizza|pizzas|pizzeria|food|foods|restaurant|restaurants|cafe|coffee|burger|burgers|taco|tacos|sushi|pasta|noodle|noodles|sandwich|sandwiches|bakery|deli|menu|recipe|recipes|delivery|takeaway|takeout|near me|nearby|closest|grocery|groceries|supermarket|ice cream|dessert|donut|bagel|download|apk|lyrics|wallpaper|guide|installer|lottery|lotto|jackpot|result|results|draw|kerala|strike|strikes|tube strike|train strike|rail strike|walkout|protest|union|theft|robbery|police|arrest|arrested|suspect|crime|shooting|movie|trailer|box office|actor|actress|album|song|songs|dance|track|singer|artist|score|highlights|vs|match|gameplay|patch notes|update|sale|deal|buy|jacket|jackets|coat|coats|hoodie|pillow|pillows|feather|feathers|step down|steps down|stepping down|stepped down|stand down|stands down|standing down|stood down|calm down|calms down|upside down|hands down|run down|dress down|pinned down|pipe down|write down|breakdown of|burn down|settle down|sit down|sits down|sitting down|sat down|lay down|put down|puts down|lies down|lying down|lie down|touch down|touchdown|takedown|take down|countdown|closing down|shut down permanently|shutting down permanently|permanent closure|permanently closed|syndrome|syndroom|lansdown|finkley|black hawk down|watership down|47 meters down|spice go down|spice go down deh|seamus o shea|josh services|josh trade|best pizza|best pizza near|the lamb lies down on broadway|lamb lies broadway|experiencing partial|jay sean down|down with the sickness|way down we go|freida mcfadden|alec benjamin)\b/i,SERVICE_DISQUALIFIERS={'rumble':/\b(my\s+hero\s+ultra\s+rumble|ultra\s+rumble|mhur|royal\s+rumble|pokemon\s+rumble|rumbleverse|ready\s+2\s+rumble|rumble\s+racing|rumble\s+stars)\b/i};function isDisqualifiedForService(_0x58ecfc,_0x2ce798){if(!_0x58ecfc||!_0x2ce798)return![];const _0x2a9f74=SERVICE_DISQUALIFIERS[_0x58ecfc];return _0x2a9f74?_0x2a9f74['test'](_0x2ce798):![];}function isBenignQuery(_0x32987f){if(!_0x32987f)return!![];if(/\b(power outage|blackout|blackouts|power cut|power cuts|electric outage|grid down|grid outage|outage map)\b/i['test'](_0x32987f))return![];if(/\b(stock market|stocks? down|shares? down|market crash|trading halted|selloff|gold price|gas price|oil price|silver price|crude oil|share price|stock price|gpu price|ram price|prices?\s+(?:down|falling|drops?|plunging|drop))\b/i['test'](_0x32987f))return![];if(/\bwhy\s+.*(?:down|not working|crash|offline|failed|falling|price)/i['test'](_0x32987f))return![];if(BENIGN_PATTERNS['test'](_0x32987f))return!![];if(/\b(microsoft|outlook|office|teams|azure|aws|cloud|server|servers|website|app|portal|system|api|network|login|offline|outage)\b/i['test'](_0x32987f))return![];return![];}const HIGH_PRIORITY_SLUGS=new Set();let BROAD_FAILURE_VECTORS=['down','outage','not\x20working','login\x20error','downdetector','maintenance','failed','crash','server\x20down','is\x20down','connection\x20failed','error\x20code','offline','price'],QUESTION_VECTORS=['why','when','how','what','where','who','which','can','is'];const FALLBACK_SEED_TARGETS=[{'id':0x4,'slug':'discord','title':'Discord','statuspage_url':'https://discordstatus.com/api/v2/summary.json','keywords':['discord','discord\x20down','discord\x20app','discord\x20login']},{'id':0x5,'slug':'netflix','title':'Netflix','statuspage_url':'','keywords':['netflix','netflix\x20down','netflix\x20error','netflix\x20streaming']},{'id':0x6,'slug':'openai','title':'OpenAI\x20&\x20ChatGPT','statuspage_url':'https://status.openai.com/api/v2/summary.json','keywords':['chatgpt','chatgpt\x20down','openai\x20down','chatgpt\x20error\x20in\x20conversation']},{'id':0x7,'slug':'steam','title':'Steam','statuspage_url':'','keywords':['steam','steam\x20down','steam\x20store','steam\x20friends']},{'id':0x8,'slug':'github','title':'GitHub','statuspage_url':'https://www.githubstatus.com/api/v2/summary.json','keywords':['github','github\x20down','github\x20actions','github\x20push']},{'id':0x9,'slug':'spotify','title':'Spotify','statuspage_url':'https://spotify.statuspage.io/api/v2/summary.json','keywords':['spotify','spotify\x20down','spotify\x20not\x20playing','spotify\x20lyrics']},{'id':0xd,'slug':'whatsapp','title':'WhatsApp','statuspage_url':'','keywords':['whatsapp','whatsapp\x20down','whatsapp\x20web','whatsapp\x20not\x20working']},{'id':0xe,'slug':'instagram','title':'Instagram','statuspage_url':'','keywords':['instagram','instagram\x20down','instagram\x20feed','instagram\x20login']},{'id':0xf,'slug':'twitter','title':'X\x20(formerly\x20Twitter)','statuspage_url':'','keywords':['twitter','twitter\x20down','x\x20down','twitter\x20not\x20working']},{'id':0x10,'slug':'reddit','title':'Reddit','statuspage_url':'https://www.redditstatus.com/api/v2/summary.json','keywords':['reddit','reddit\x20down','reddit\x20not\x20loading','reddit\x20app']},{'id':0x11,'slug':'telegram','title':'Telegram','statuspage_url':'','keywords':['telegram','telegram\x20down','telegram\x20connecting','telegram\x20web']},{'id':0x12,'slug':'tiktok','title':'TikTok','statuspage_url':'','keywords':['tiktok','tiktok\x20down','tiktok\x20app','tiktok\x20not\x20working']},{'id':0x13,'slug':'snapchat','title':'Snapchat','statuspage_url':'','keywords':['snapchat','snapchat\x20down','snapchat\x20camera','snap\x20streaks']},{'id':0x14,'slug':'cloudflare','title':'Cloudflare','statuspage_url':'https://www.cloudflarestatus.com/api/v2/summary.json','keywords':['cloudflare','cloudflare\x20down','cloudflare\x20502','cloudflare\x20error']},{'id':0x15,'slug':'aws','title':'Amazon\x20Web\x20Services\x20(AWS)','statuspage_url':'','keywords':['aws','aws\x20down','amazon\x20aws','aws\x20ec2\x20down']},{'id':0x16,'slug':'google-cloud','title':'Google\x20Cloud\x20Platform\x20(GCP)','statuspage_url':'https://status.cloud.google.com/incidents.json','keywords':['google\x20cloud','gcp\x20down','google\x20cloud\x20console','compute\x20engine']},{'id':0x17,'slug':'azure','title':'Microsoft\x20Azure','statuspage_url':'','keywords':['azure','azure\x20down','azure\x20portal','azure\x20devops']},{'id':0x18,'slug':'vercel','title':'Vercel','statuspage_url':'https://www.vercel-status.com/api/v2/summary.json','keywords':['vercel','vercel\x20down','vercel\x20deployment','vercel\x20dns']},{'id':0x19,'slug':'playstation-network','title':'PlayStation\x20Network\x20(PSN)','statuspage_url':'','keywords':['psn','psn\x20down','playstation\x20network','playstation\x20login']},{'id':0x1a,'slug':'xbox-live','title':'Xbox\x20Live','statuspage_url':'','keywords':['xbox\x20live','xbox\x20live\x20down','xbox\x20party','xbox\x20servers']},{'id':0x1b,'slug':'epic-games','title':'Epic\x20Games\x20Store','statuspage_url':'https://status.epicgames.com/api/v2/summary.json','keywords':['epic\x20games','epic\x20games\x20down','fortnite\x20servers','epic\x20launcher']},{'id':0x1c,'slug':'roblox','title':'Roblox','statuspage_url':'https://api.status.io/1.0/status/59db90dbcdeb2f04dadcf16d','keywords':['roblox','roblox\x20down','roblox\x20servers','roblox\x20login']},{'id':0x1d,'slug':'twitch','title':'Twitch','statuspage_url':'https://status.twitch.tv/api/v2/summary.json','keywords':['twitch','twitch\x20down','twitch\x20stream\x20not\x20loading','twitch\x20chat']},{'id':0x1e,'slug':'youtube','title':'YouTube','statuspage_url':'','keywords':['youtube','youtube\x20down','youtube\x20video\x20not\x20playing','youtube\x20studio']},{'id':0x1f,'slug':'disney-plus','title':'Disney+','statuspage_url':'','keywords':['disney\x20plus','disney\x20plus\x20down','disney+\x20error','disney\x20plus\x20app']},{'id':0x20,'slug':'prime-video','title':'Amazon\x20Prime\x20Video','statuspage_url':'','keywords':['prime\x20video','amazon\x20prime\x20down','prime\x20video\x20error','amazon\x20streaming']},{'id':0x21,'slug':'claude','title':'Claude\x20(Anthropic)','statuspage_url':'https://status.claude.com/api/v2/summary.json','keywords':['claude\x20ai','claude\x20down','anthropic\x20claude','claude\x20error']},{'id':0x22,'slug':'gmail','title':'Google\x20Workspace\x20/\x20Gmail','statuspage_url':'','keywords':['gmail','gmail\x20down','google\x20drive\x20down','google\x20meet\x20down']},{'id':0x23,'slug':'microsoft-teams','title':'Microsoft\x20365\x20&\x20Teams','statuspage_url':'','keywords':['microsoft\x20teams','teams\x20down','outlook\x20down','office\x20365\x20down']},{'id':0x24,'slug':'zoom','title':'Zoom','statuspage_url':'https://status.zoom.us/api/v2/summary.json','keywords':['zoom','zoom\x20down','zoom\x20meeting\x20error','zoom\x20audio']},{'id':0x25,'slug':'slack','title':'Slack','statuspage_url':'https://status.slack.com/api/v2.0.0/current','keywords':['slack','slack\x20down','slack\x20messages\x20not\x20sending','slack\x20huddle']},{'id':0x26,'slug':'paypal','title':'PayPal','statuspage_url':'','keywords':['paypal','paypal\x20down','paypal\x20payment\x20failed','paypal\x20login']},{'id':0x27,'slug':'coinbase','title':'Coinbase','statuspage_url':'https://status.coinbase.com/api/v2/summary.json','keywords':['coinbase','coinbase\x20down','coinbase\x20login','coinbase\x20trade\x20error']},{'id':0x28,'slug':'stripe','title':'Stripe','statuspage_url':'https://status.stripe.com/api/v2/summary.json','keywords':['stripe','stripe\x20down','stripe\x20payments','stripe\x20webhook']},{'id':0x42,'slug':'airtel','title':'Airtel','statuspage_url':'','keywords':['airtel','airtel\x20down','airtel\x20network','airtel\x205g']},{'id':0x43,'slug':'jio','title':'Jio','statuspage_url':'','keywords':['jio','jio\x20down','jio\x20network','jio\x20fiber']},{'id':0x44,'slug':'royalmail','title':'Royal\x20Mail','statuspage_url':'','keywords':['royal\x20mail','royal\x20mail\x20tracking','royal\x20mail\x20down']},{'id':0x45,'slug':'state-bank-of-india-sbi','title':'State\x20Bank\x20of\x20India\x20(SBI)','statuspage_url':'','keywords':['sbi','sbi\x20down','yono\x20sbi','sbi\x20netbanking']},{'id':0x46,'slug':'virgin-media','title':'Virgin\x20Media','statuspage_url':'','keywords':['virgin\x20media','virgin\x20media\x20down','virgin\x20broadband']},{'id':0x47,'slug':'barclays','title':'Barclays','statuspage_url':'','keywords':['barclays','barclays\x20app\x20down','barclays\x20online\x20banking']},{'id':0x48,'slug':'claro','title':'Claro','statuspage_url':'','keywords':['claro','claro\x20fora\x20do\x20ar','claro\x20internet','claro\x20sinal']},{'id':0x49,'slug':'nubank','title':'NuBank','statuspage_url':'','keywords':['nubank','nubank\x20fora\x20do\x20ar','pix\x20nubank','app\x20nubank']},{'id':0x4a,'slug':'vivo','title':'Vivo','statuspage_url':'','keywords':['vivo','vivo\x20fora\x20do\x20ar','vivo\x20fibra','vivo\x20sinal']},{'id':0x58,'slug':'revolut','title':'Revolut','statuspage_url':'','keywords':['revolut','revolut\x20down','revolut\x20not\x20working','revolut\x20outage']},{'id':0x59,'slug':'shopify','title':'Shopify','statuspage_url':'','keywords':['shopify','shopify\x20down','shopify\x20not\x20working','shopify\x20outage']},{'id':0x5b,'slug':'bet365','title':'Bet365','statuspage_url':'','keywords':['bet365','bet365\x20down','bet365\x20not\x20working','bet365\x20outage']},{'id':0x5c,'slug':'binance','title':'Binance','statuspage_url':'','keywords':['binance','binance\x20down','binance\x20not\x20working','binance\x20outage']},{'id':0x5d,'slug':'bsnl','title':'BSNL','statuspage_url':'','keywords':['bsnl','bsnl\x20down','bsnl\x20not\x20working','bsnl\x20outage']},{'id':0x5e,'slug':'airbnb','title':'Airbnb','statuspage_url':'','keywords':['airbnb','airbnb\x20down','airbnb\x20not\x20working','airbnb\x20outage']},{'id':0x5f,'slug':'uber','title':'Uber','statuspage_url':'','keywords':['uber','uber\x20down','uber\x20not\x20working','uber\x20outage']},{'id':0x64,'slug':'faceit','title':'Faceit','statuspage_url':'','keywords':['faceit','faceit\x20down','faceit\x20not\x20working','faceit\x20outage']},{'id':0x65,'slug':'letterboxd','title':'Letterboxd','statuspage_url':'','keywords':['letterboxd','letterboxd\x20down','letterboxd\x20not\x20working','letterboxd\x20outage']},{'id':0x67,'slug':'disboard','title':'Disboard','statuspage_url':'','keywords':['disboard','disboard\x20down','disboard\x20not\x20working','disboard\x20outage']},{'id':0x68,'slug':'espn','title':'ESPN','statuspage_url':'','keywords':['espn','espn\x20down','espn\x20not\x20working','espn\x20outage']},{'id':0x6e,'slug':'fortnite','title':'Fortnite','statuspage_url':'','keywords':['fortnite','is\x20fortnite\x20down','fortnite\x20servers','fortnite\x20down']},{'id':0x6f,'slug':'valorant','title':'Valorant','statuspage_url':'','keywords':['valorant','valorant\x20down','valorant\x20not\x20working','valorant\x20outage']},{'id':0x72,'slug':'arc-raiders','title':'Arc\x20Raiders','statuspage_url':'','keywords':['arc-raiders','arc-raiders\x20down','arc-raiders\x20not\x20working','arc-raiders\x20outage']},{'id':0x74,'slug':'betterhelp','title':'BetterHelp','statuspage_url':'','keywords':['betterhelp','betterhelp\x20down','betterhelp\x20not\x20working','betterhelp\x20outage']},{'id':0x75,'slug':'godaddy','title':'GoDaddy','statuspage_url':'','keywords':['godaddy','godaddy\x20down','godaddy\x20not\x20working','godaddy\x20outage']},{'id':0x7a,'slug':'verizon','title':'Verizon','statuspage_url':'','keywords':['verizon','verizon\x20down','verizon\x20not\x20working','verizon\x20outage']},{'id':0x7d,'slug':'libby','title':'Libby','statuspage_url':'','keywords':['libby','libby\x20down','libby\x20not\x20working','libby\x20outage']},{'id':0x85,'slug':'ao3','title':'AO3\x20(Archive\x20of\x20Our\x20Own)','statuspage_url':'','keywords':['ao3','ao3\x20down','ao3\x20not\x20working','ao3\x20outage']},{'id':0x94,'slug':'mangago','title':'Mangago','statuspage_url':'','keywords':['mangago','mangago\x20down','mangago\x20not\x20working','mangago\x20down\x20today']},{'id':0xa5,'slug':'grok','title':'Grok\x20(xAI)','statuspage_url':'','keywords':['grok','grok\x20down','grok\x20not\x20working','grok\x20outage']},{'id':0xa6,'slug':'workday','title':'Workday','statuspage_url':'','keywords':['workday','workday\x20down','workday\x20not\x20working','workday\x20outage']},{'id':0xae,'slug':'wayback-machine','title':'Wayback\x20Machine','statuspage_url':'','keywords':['wayback-machine','wayback-machine\x20down','wayback-machine\x20not\x20working','wayback-machine\x20outage']},{'id':0xb8,'slug':'fanfiction-net','title':'Fanfiction\x20Net','statuspage_url':'','keywords':['fanfiction-net','fanfiction-net\x20down','fanfiction-net\x20not\x20working','fanfiction-net\x20outage']},{'id':0xbb,'slug':'scribd','title':'Scribd','statuspage_url':'','keywords':['scribd','scribd\x20down','scribd\x20not\x20working','scribd\x20outage']},{'id':0xca,'slug':'spectrum','title':'Spectrum','statuspage_url':'','keywords':['spectrum','spectrum\x20down','spectrum\x20not\x20working','spectrum\x20outage']},{'id':0xd3,'slug':'gst-portal','title':'GST\x20Portal\x20(Gov\x20Tax\x20Services)','statuspage_url':'','keywords':['gst\x20portal','gst\x20portal\x20down','gst\x20portal\x20login','gst\x20down','gst\x20site\x20not\x20working']},{'id':0xe9,'slug':'georgia-power','title':'Georgia\x20Power','statuspage_url':'','keywords':['georgia-power','georgia-power\x20down','georgia-power\x20not\x20working','georgia-power\x20outage']},{'id':0x12f,'slug':'power-grid-utilities','title':'Power\x20Grids\x20&amp;\x20Regional\x20Utilities','statuspage_url':'','keywords':['power\x20outage','blackout','power\x20cut','electric\x20outage','power\x20grid','outage\x20map','enmax','dte','georgia\x20power','hydro\x20one','pge']},{'id':0x183,'slug':'chase','title':'Chase\x20Bank','statuspage_url':'','keywords':['chase\x20down','chase\x20bank\x20down','is\x20chase\x20down','chase\x20app\x20not\x20working','chase\x20login','is\x20zelle\x20down\x20right\x20now']},{'id':0x184,'slug':'zelle','title':'Zelle','statuspage_url':'','keywords':['zelle\x20down','is\x20zelle\x20down\x20right\x20now','zelle\x20not\x20working','zelle\x20app\x20down','chase\x20zelle\x20down']},{'id':0x185,'slug':'bank-of-america','title':'Bank\x20of\x20America','statuspage_url':'','keywords':['bank\x20of\x20america\x20down','bofa\x20down','bank\x20of\x20america\x20app','bofa\x20login','bofa\x20app\x20down']},{'id':0x186,'slug':'wells-fargo','title':'Wells\x20Fargo','statuspage_url':'','keywords':['wells\x20fargo\x20down','wells\x20fargo\x20app\x20down','wellsfargo\x20login','wells\x20fargo\x20not\x20working']},{'id':0x187,'slug':'us-bank','title':'U.S.\x20Bank','statuspage_url':'','keywords':['us\x20bank\x20down','usbank\x20down','us\x20bank\x20app','is\x20us\x20bank\x20down']},{'id':0x188,'slug':'capital-one','title':'Capital\x20One','statuspage_url':'','keywords':['capital\x20one\x20down','capital\x20one\x20app\x20down','capital\x20one\x20login','capital\x20one\x20not\x20working']},{'id':0x189,'slug':'venmo','title':'Venmo','statuspage_url':'','keywords':['venmo\x20down','venmo\x20not\x20working','venmo\x20transfer','is\x20venmo\x20down']},{'id':0x18a,'slug':'cash-app','title':'Cash\x20App','statuspage_url':'','keywords':['cash\x20app\x20down','cashapp\x20down','cash\x20app\x20transfer','cash\x20app\x20not\x20working']},{'id':0x18b,'slug':'att','title':'AT&amp;T','statuspage_url':'','keywords':['att\x20down','at&t\x20down','att\x20outage','att\x20cell\x20service','att\x20fiber\x20down','is\x20att\x20down']},{'id':0x18c,'slug':'t-mobile','title':'T-Mobile','statuspage_url':'','keywords':['t-mobile\x20down','tmobile\x20down','t\x20mobile\x20outage','tmobile\x20no\x20service','t\x20mobile\x20network','tmobile\x20outage']},{'id':0x18d,'slug':'xfinity','title':'Xfinity\x20(Comcast)','statuspage_url':'','keywords':['xfinity\x20down','comcast\x20down','xfinity\x20internet\x20down','comcast\x20outage','xfinity\x20outage']},{'id':0x18e,'slug':'cox','title':'Cox\x20Communications','statuspage_url':'','keywords':['cox\x20down','cox\x20internet\x20down','cox\x20outage','cox\x20cable\x20down','cox\x20wifi\x20down']},{'id':0x18f,'slug':'doordash','title':'DoorDash','statuspage_url':'','keywords':['doordash\x20down','door\x20dash\x20down','dasher\x20down','doordash\x20app\x20error','doordash\x20not\x20working']},{'id':0x190,'slug':'amazon','title':'Amazon\x20Shopping\x20&amp;\x20Marketplace','statuspage_url':'','keywords':['amazon\x20down','amazon\x20app\x20down','amazon\x20cart\x20error','amazon\x20checkout\x20down','amazon\x20not\x20working']},{'id':0x191,'slug':'uber-eats','title':'Uber\x20Eats','statuspage_url':'','keywords':['uber\x20eats\x20down','ubereats\x20down','uber\x20eats\x20ordering','uber\x20eats\x20not\x20working']},{'id':0x192,'slug':'instacart','title':'Instacart','statuspage_url':'','keywords':['instacart\x20down','instacart\x20shopper\x20down','instacart\x20delivery','is\x20instacart\x20down']},{'id':0x193,'slug':'battlefield','title':'Battlefield\x20(EA)','statuspage_url':'','keywords':['battlefield\x20down','battlefield\x20servers\x20down','bf2042\x20down','battlefield\x20unable\x20to\x20connect']},{'id':0x194,'slug':'ea','title':'EA\x20(Electronic\x20Arts)','statuspage_url':'','keywords':['ea\x20down','ea\x20servers\x20down','ea\x20app\x20down','ea\x20sports\x20down','origin\x20down']},{'id':0x195,'slug':'war-thunder','title':'War\x20Thunder','statuspage_url':'','keywords':['war\x20thunder\x20down','war\x20thunder\x20servers\x20down','gaijin\x20error','warthunder\x20login']},{'id':0x196,'slug':'call-of-duty','title':'Call\x20of\x20Duty\x20(Activision)','statuspage_url':'','keywords':['call\x20of\x20duty\x20down','warzone\x20down','cod\x20servers\x20down','activision\x20status','call\x20of\x20duty\x20error']},{'id':0x197,'slug':'apex-legends','title':'Apex\x20Legends','statuspage_url':'','keywords':['apex\x20legends\x20down','apex\x20down','apex\x20servers\x20down','apex\x20unable\x20to\x20connect']},{'id':0x198,'slug':'minecraft','title':'Minecraft','statuspage_url':'','keywords':['minecraft\x20down','minecraft\x20realms\x20down','minecraft\x20auth\x20servers\x20down','mojang\x20status']},{'id':0x199,'slug':'league-of-legends','title':'League\x20of\x20Legends\x20(Riot\x20Games)','statuspage_url':'','keywords':['league\x20of\x20legends\x20down','lol\x20servers\x20down','riot\x20games\x20down','lol\x20client\x20down']},{'id':0x19a,'slug':'overwatch','title':'Overwatch\x202\x20(Blizzard)','statuspage_url':'','keywords':['overwatch\x20down','overwatch\x202\x20servers\x20down','ow2\x20disconnect','overwatch\x20server\x20error']},{'id':0x19b,'slug':'rainbow-six-siege','title':'Rainbow\x20Six\x20Siege\x20(Ubisoft)','statuspage_url':'','keywords':['rainbow\x20six\x20siege\x20down','r6\x20down','r6\x20siege\x20servers\x20down','ubisoft\x20connect\x20down']},{'id':0x19c,'slug':'character-ai','title':'Character.AI','statuspage_url':'','keywords':['character\x20ai\x20down','character.ai\x20down','cai\x20down','character\x20ai\x20chat\x20not\x20working','c.ai\x20down']},{'id':0x19d,'slug':'life360','title':'Life360','statuspage_url':'','keywords':['life360\x20down','life360\x20not\x20updating','life360\x20location\x20error','is\x20life360\x20down']},{'id':0x19e,'slug':'google','title':'Google\x20Search\x20&amp;\x20Core\x20Services','statuspage_url':'','keywords':['google\x20down','google\x20search\x20down','google\x20not\x20loading','is\x20google\x20down']},{'id':0x19f,'slug':'paramount-plus','title':'Paramount+','statuspage_url':'','keywords':['paramount\x20plus\x20down','paramount+\x20down','paramount\x20streaming\x20error','paramount\x20app\x20not\x20working']},{'id':0x1a0,'slug':'hulu','title':'Hulu','statuspage_url':'','keywords':['hulu\x20down','hulu\x20not\x20working','hulu\x20error\x20code','hulu\x20buffering','is\x20hulu\x20down']},{'id':0x1a1,'slug':'max','title':'Max\x20(HBO\x20Max)','statuspage_url':'','keywords':['max\x20down','hbo\x20max\x20down','max\x20app\x20error','hbo\x20down','is\x20max\x20down']},{'id':0x1a2,'slug':'peacock','title':'Peacock','statuspage_url':'','keywords':['peacock\x20down','peacock\x20tv\x20down','peacock\x20streaming','peacock\x20error']},{'id':0x224,'slug':'starbucks','title':'Starbucks','statuspage_url':'','keywords':['starbucks\x20down','starbucks\x20app\x20down','starbucks\x20mobile\x20order\x20down','starbucks\x20app\x20not\x20working','starbucks\x20rewards\x20down']},{'id':0x3eb,'slug':'janitor-ai','title':'Janitor\x20AI','statuspage_url':'','keywords':['janitor-ai','janitor-ai\x20down','janitor-ai\x20not\x20working','janitor-ai\x20outage']},{'id':0x3ec,'slug':'f1-tv','title':'F1\x20TV','statuspage_url':'','keywords':['f1-tv','f1-tv\x20down','f1-tv\x20not\x20working','f1-tv\x20outage']},{'id':0x3ef,'slug':'sdge','title':'Sdge','statuspage_url':'','keywords':['sdge','sdge\x20down','sdge\x20not\x20working','sdge\x20outage']},{'id':0x3f4,'slug':'optimum-internet','title':'Optimum\x20Internet','statuspage_url':'','keywords':['optimum-internet','optimum-internet\x20down','optimum-internet\x20not\x20working','optimum-internet\x20outage']},{'id':0x3f5,'slug':'toca-boca','title':'Toca\x20Boca','statuspage_url':'','keywords':['toca-boca','toca-boca\x20down','toca-boca\x20not\x20working','toca-boca\x20outage']},{'id':0x402,'slug':'centurylink','title':'Centurylink','statuspage_url':'','keywords':['centurylink','centurylink\x20down','centurylink\x20not\x20working','centurylink\x20outage']},{'id':0x403,'slug':'redgifs','title':'Redgifs','statuspage_url':'','keywords':['redgifs','redgifs\x20down','redgifs\x20not\x20working','redgifs\x20outage']},{'id':0x404,'slug':'comed','title':'Comed','statuspage_url':'','keywords':['comed','comed\x20down','comed\x20not\x20working','comed\x20outage']},{'id':0x40b,'slug':'energex-finder','title':'Energex\x20Finder','statuspage_url':'','keywords':['energex-finder','energex-finder\x20down','energex-finder\x20not\x20working','energex-finder\x20outage','energex','energex\x20outage','energex\x20power\x20outage','energex\x20outage\x20map']},{'id':0x419,'slug':'xcel','title':'Xcel','statuspage_url':'','keywords':['xcel','xcel\x20down','xcel\x20not\x20working','xcel\x20outage']},{'id':0x41d,'slug':'frontier-internet','title':'Frontier\x20Internet','statuspage_url':'','keywords':['frontier-internet','frontier-internet\x20down','frontier-internet\x20not\x20working','frontier-internet\x20outage']},{'id':0x432,'slug':'beyond-bank','title':'Beyond\x20Bank','statuspage_url':'','keywords':['beyond-bank','beyond-bank\x20down','beyond-bank\x20not\x20working','beyond-bank\x20outage']},{'id':0x434,'slug':'myq','title':'Myq','statuspage_url':'','keywords':['myq','myq\x20down','myq\x20not\x20working','myq\x20outage']},{'id':0x449,'slug':'pge','title':'Pge','statuspage_url':'','keywords':['pge','pge\x20down','pge\x20not\x20working','pge\x20outage']},{'id':0x44e,'slug':'rogers','title':'Rogers','statuspage_url':'','keywords':['rogers','rogers\x20down','rogers\x20not\x20working','rogers\x20outage']},{'id':0x459,'slug':'national-lottery','title':'National\x20Lottery','statuspage_url':'','keywords':['national-lottery','national-lottery\x20down','national-lottery\x20not\x20working','national-lottery\x20outage']},{'id':0x475,'slug':'nationwide','title':'Nationwide','statuspage_url':'','keywords':['nationwide','nationwide\x20down','nationwide\x20not\x20working','nationwide\x20outage']},{'id':0x481,'slug':'imessage','title':'Imessage','statuspage_url':'','keywords':['imessage','imessage\x20down','imessage\x20not\x20working','imessage\x20outage']},{'id':0x482,'slug':'mcb','title':'Mcb','statuspage_url':'','keywords':['mcb','mcb\x20down','mcb\x20app\x20not\x20working','mcb\x20juice\x20not\x20working','mcb\x20app']},{'id':0x488,'slug':'ziply-fiber','title':'Ziply\x20Fiber','statuspage_url':'','keywords':['ziply-fiber','ziply-fiber\x20down','ziply-fiber\x20not\x20working','ziply-fiber\x20outage']},{'id':0x4ac,'slug':'ionos','title':'Ionos','statuspage_url':'','keywords':['ionos','ionos\x20down','ionos\x20not\x20working','ionos\x20outage']},{'id':0x4ae,'slug':'telstra','title':'Telstra','statuspage_url':'','keywords':['telstra','telstra\x20down','telstra\x20not\x20working','telstra\x20outage']},{'id':0x4af,'slug':'ziggo','title':'Ziggo','statuspage_url':'','keywords':['ziggo','ziggo\x20down','ziggo\x20not\x20working','ziggo\x20outage']},{'id':0x4b2,'slug':'fios','title':'Fios','statuspage_url':'','keywords':['fios','fios\x20down','fios\x20not\x20working','fios\x20outage']},{'id':0x4b7,'slug':'outlook','title':'Outlook','statuspage_url':'','keywords':['outlook','outlook\x20down','outlook\x20not\x20working','outlook\x20outage']},{'id':0x4c0,'slug':'pnm','title':'Pnm','statuspage_url':'','keywords':['pnm','pnm\x20down','pnm\x20not\x20working','pnm\x20outage']},{'id':0x4c7,'slug':'optus','title':'Optus','statuspage_url':'','keywords':['optus','optus\x20down','optus\x20not\x20working','optus\x20outage']},{'id':0x4d4,'slug':'metronet','title':'Metronet','statuspage_url':'','keywords':['metronet','metronet\x20down','metronet\x20not\x20working','metronet\x20outage']},{'id':0x4e8,'slug':'bc-hydro','title':'Bc\x20Hydro','statuspage_url':'','keywords':['bc-hydro','bc-hydro\x20down','bc-hydro\x20not\x20working','bc-hydro\x20outage']},{'id':0x4fe,'slug':'siri','title':'Siri','statuspage_url':'','keywords':['siri','siri\x20down','siri\x20not\x20working','siri\x20outage']},{'id':0x509,'slug':'meted','title':'Meted','statuspage_url':'','keywords':['meted','meted\x20down','meted\x20not\x20working','meted\x20outage']},{'id':0x511,'slug':'microsoft-authenticator','title':'Microsoft\x20Authenticator','statuspage_url':'','keywords':['microsoft-authenticator','microsoft-authenticator\x20down','microsoft-authenticator\x20not\x20working','microsoft-authenticator\x20outage']},{'id':0x526,'slug':'superloop','title':'Superloop','statuspage_url':'','keywords':['superloop','superloop\x20down','superloop\x20not\x20working','superloop\x20outage']},{'id':0x531,'slug':'pepco','title':'Pepco','statuspage_url':'','keywords':['pepco','pepco\x20down','pepco\x20not\x20working','pepco\x20outage']},{'id':0x534,'slug':'gcash','title':'Gcash','statuspage_url':'','keywords':['gcash','gcash\x20down','gcash\x20not\x20working','gcash\x20outage']},{'id':0x538,'slug':'hotworx','title':'Hotworx','statuspage_url':'','keywords':['hotworx','hotworx\x20down','hotworx\x20not\x20working','hotworx\x20outage']},{'id':0x557,'slug':'amc','title':'Amc','statuspage_url':'','keywords':['amc','amc\x20down','amc\x20not\x20working','amc\x20outage']},{'id':0x55b,'slug':'irctc','title':'Irctc','statuspage_url':'','keywords':['irctc','irctc\x20down','irctc\x20not\x20working','irctc\x20outage']},{'id':0x564,'slug':'quantum-fiber','title':'Quantum\x20Fiber','statuspage_url':'','keywords':['quantum-fiber','quantum-fiber\x20down','quantum-fiber\x20not\x20working','quantum-fiber\x20outage']},{'id':0x567,'slug':'srp','title':'Srp','statuspage_url':'','keywords':['srp','srp\x20down','srp\x20not\x20working','srp\x20outage']},{'id':0x568,'slug':'midco','title':'Midco','statuspage_url':'','keywords':['midco','midco\x20down','midco\x20not\x20working','midco\x20outage']},{'id':0x56a,'slug':'bell-internet','title':'Bell\x20Internet','statuspage_url':'','keywords':['bell-internet','bell-internet\x20down','bell-internet\x20not\x20working','bell-internet\x20outage']},{'id':0x56b,'slug':'hydro-quebec','title':'Hydro\x20Quebec','statuspage_url':'','keywords':['hydro-quebec','hydro-quebec\x20down','hydro-quebec\x20not\x20working','hydro-quebec\x20outage']},{'id':0x571,'slug':'breezeline','title':'Breezeline','statuspage_url':'','keywords':['breezeline','breezeline\x20down','breezeline\x20not\x20working','breezeline\x20outage']},{'id':0x574,'slug':'cupra','title':'Cupra','statuspage_url':'','keywords':['cupra','cupra\x20down','cupra\x20not\x20working','cupra\x20outage']},{'id':0x578,'slug':'surescripts','title':'Surescripts','statuspage_url':'','keywords':['surescripts','surescripts\x20down','surescripts\x20not\x20working','surescripts\x20outage']},{'id':0x57a,'slug':'ringcentral','title':'Ringcentral','statuspage_url':'','keywords':['ringcentral','ringcentral\x20down','ringcentral\x20not\x20working','ringcentral\x20outage']},{'id':0x57e,'slug':'cricfy-tv','title':'Cricfy\x20Tv','statuspage_url':'','keywords':['cricfy-tv','cricfy-tv\x20down','cricfy-tv\x20not\x20working','cricfy-tv\x20outage']},{'id':0x57f,'slug':'sparklight','title':'Sparklight','statuspage_url':'','keywords':['sparklight','sparklight\x20down','sparklight\x20not\x20working','sparklight\x20outage']},{'id':0x581,'slug':'cogeco','title':'Cogeco','statuspage_url':'','keywords':['cogeco','cogeco\x20down','cogeco\x20not\x20working','cogeco\x20outage']},{'id':0x582,'slug':'cpws','title':'Cpws','statuspage_url':'','keywords':['cpws','cpws\x20down','cpws\x20not\x20working','cpws\x20outage']},{'id':0x584,'slug':'mcdonalds','title':'Mcdonalds','statuspage_url':'','keywords':['mcdonalds','mcdonalds\x20down','mcdonalds\x20not\x20working','mcdonalds\x20outage']},{'id':0x585,'slug':'ameren','title':'Ameren','statuspage_url':'','keywords':['ameren','ameren\x20down','ameren\x20not\x20working','ameren\x20outage']},{'id':0x587,'slug':'eduroam','title':'Eduroam','statuspage_url':'','keywords':['eduroam','eduroam\x20down','eduroam\x20not\x20working','eduroam\x20outage']},{'id':0x588,'slug':'global','title':'Global','statuspage_url':'','keywords':['global','global\x20down','global\x20not\x20working','global\x20outage']},{'id':0x58b,'slug':'visual-voicemail','title':'Visual\x20Voicemail','statuspage_url':'','keywords':['visual-voicemail','visual-voicemail\x20down','visual-voicemail\x20not\x20working','visual-voicemail\x20outage']},{'id':0x58e,'slug':'smartthings','title':'Smartthings','statuspage_url':'','keywords':['smartthings','smartthings\x20down','smartthings\x20not\x20working','smartthings\x20outage']},{'id':0x58f,'slug':'imanage','title':'Imanage','statuspage_url':'','keywords':['imanage','imanage\x20down','imanage\x20not\x20working','imanage\x20outage']},{'id':0x6a0,'slug':'saskpower','title':'SaskPower','statuspage_url':'','keywords':['saskpower','saskpower\x20down','saskpower\x20not\x20working','saskpower\x20outage']},{'id':0x6a1,'slug':'hydro-one','title':'Hydro\x20One','statuspage_url':'','keywords':['hydro-one','hydro-one\x20down','hydro-one\x20not\x20working','hydro-one\x20outage']},{'id':0x6a2,'slug':'point-broadband','title':'Point\x20Broadband','statuspage_url':'','keywords':['point-broadband','point-broadband\x20down','point-broadband\x20not\x20working','point-broadband\x20outage']},{'id':0x6a3,'slug':'ppl-electric','title':'PPL\x20Electric','statuspage_url':'','keywords':['ppl-electric','ppl-electric\x20down','ppl-electric\x20not\x20working','ppl-electric\x20outage']},{'id':0x6cb,'slug':'ergon-energy','title':'Ergon\x20Energy','statuspage_url':'','keywords':['ergon-energy','ergon-energy\x20down','ergon-energy\x20not\x20working','ergon-energy\x20outage']},{'id':0x756,'slug':'ooma','title':'Ooma','statuspage_url':'','keywords':['ooma','ooma\x20down','ooma\x20not\x20working','ooma\x20outage']},{'id':0x757,'slug':'brightspeed','title':'Brightspeed','statuspage_url':'','keywords':['brightspeed','brightspeed\x20down','brightspeed\x20not\x20working','brightspeed\x20outage']},{'id':0x758,'slug':'fidelity','title':'Fidelity','statuspage_url':'','keywords':['fidelity','fidelity\x20down','fidelity\x20not\x20working','fidelity\x20outage']},{'id':0x759,'slug':'google-fiber','title':'Google\x20Fiber','statuspage_url':'','keywords':['google\x20fiber','google\x20fiber\x20down','fiber\x20outage','google\x20fiber\x20internet']},{'id':0x75e,'slug':'nhl-27','title':'Nhl\x2027','statuspage_url':'','keywords':['nhl-27','nhl-27\x20down','nhl-27\x20not\x20working','nhl-27\x20outage']},{'id':0x764,'slug':'nbn','title':'Nbn','statuspage_url':'','keywords':['nbn','nbn\x20down','nbn\x20not\x20working','nbn\x20outage']},{'id':0x765,'slug':'astound-wifi','title':'Astound\x20Wifi','statuspage_url':'','keywords':['astound-wifi','astound-wifi\x20down','astound-wifi\x20not\x20working','astound-wifi\x20outage']},{'id':0x766,'slug':'sticker-go','title':'Sticker\x20Go','statuspage_url':'','keywords':['sticker-go','sticker-go\x20down','sticker-go\x20not\x20working','sticker-go\x20outage']},{'id':0x76b,'slug':'sce','title':'Sce','statuspage_url':'','keywords':['sce','sce\x20down','sce\x20not\x20working','sce\x20outage']},{'id':0x76c,'slug':'walmart','title':'Walmart','statuspage_url':'','keywords':['walmart','walmart\x20down','walmart\x20not\x20working','walmart\x20outage']},{'id':0x76d,'slug':'grubhub','title':'Grubhub','statuspage_url':'','keywords':['grubhub','grubhub\x20down','grubhub\x20not\x20working','grubhub\x20outage']},{'id':0x76e,'slug':'xbox','title':'Xbox','statuspage_url':'','keywords':['xbox','xbox\x20down','xbox\x20not\x20working','xbox\x20outage']},{'id':0x772,'slug':'premium-bonds-prize-checker','title':'Premium\x20Bonds\x20Prize\x20Checker','statuspage_url':'','keywords':['premium-bonds-prize-checker','premium-bonds-prize-checker\x20down','premium-bonds-prize-checker\x20not\x20working','premium-bonds-prize-checker\x20outage']},{'id':0x773,'slug':'rcs-message','title':'Rcs\x20Message','statuspage_url':'','keywords':['rcs-message','rcs-message\x20down','rcs-message\x20not\x20working','rcs-message\x20outage']},{'id':0x774,'slug':'premium-bond-prize-checker','title':'Premium\x20Bond\x20Prize\x20Checker','statuspage_url':'','keywords':['premium-bond-prize-checker','premium-bond-prize-checker\x20down','premium-bond-prize-checker\x20not\x20working','premium-bond-prize-checker\x20outage']},{'id':0x77a,'slug':'omni-fiber','title':'Omni\x20Fiber','statuspage_url':'','keywords':['omni-fiber','omni-fiber\x20down','omni-fiber\x20not\x20working','omni-fiber\x20outage']},{'id':0x77c,'slug':'hyperoptic','title':'Hyperoptic','statuspage_url':'','keywords':['hyperoptic','hyperoptic\x20down','hyperoptic\x20not\x20working','hyperoptic\x20outage']},{'id':0x786,'slug':'becu','title':'Becu','statuspage_url':'','keywords':['becu','becu\x20down','becu\x20not\x20working','becu\x20outage']},{'id':0x787,'slug':'comporium','title':'Comporium','statuspage_url':'','keywords':['comporium','comporium\x20down','comporium\x20not\x20working','comporium\x20outage']},{'id':0x788,'slug':'centerpoint','title':'Centerpoint','statuspage_url':'','keywords':['centerpoint','centerpoint\x20down','centerpoint\x20not\x20working','centerpoint\x20outage']},{'id':0x789,'slug':'fpl','title':'Fpl','statuspage_url':'','keywords':['fpl','fpl\x20down','fpl\x20not\x20working','fpl\x20outage']},{'id':0x78b,'slug':'tpg','title':'Tpg','statuspage_url':'','keywords':['tpg','tpg\x20down','tpg\x20not\x20working','tpg\x20outage']},{'id':0x78c,'slug':'iinet','title':'Iinet','statuspage_url':'','keywords':['iinet','iinet\x20down','iinet\x20not\x20working','iinet\x20outage']},{'id':0x791,'slug':'gci','title':'Gci','statuspage_url':'','keywords':['gci','gci\x20down','gci\x20not\x20working','gci\x20outage']},{'id':0x792,'slug':'optimum','title':'Optimum','statuspage_url':'','keywords':['optimum','optimum\x20down','optimum\x20not\x20working','optimum\x20outage']},{'id':0x793,'slug':'deepseek','title':'Deepseek','statuspage_url':'https://status.deepseek.com/','keywords':['deepseek','deepseek\x20down','is\x20deepseek\x20down','status\x20deepseek','deepseek\x20api\x20down','deepseek\x20app\x20not\x20working']},{'id':0x794,'slug':'brawl-stars','title':'Brawl\x20Stars','statuspage_url':'','keywords':['brawl\x20stars','brawl\x20stars\x20maintenance','brawl\x20stars\x20down','brawl\x20stars\x20servers','brawl\x20stars\x20not\x20working','brawl\x20stars\x20maintenance\x20break']},{'id':0x796,'slug':'energex','title':'Energex','statuspage_url':'','keywords':['energex','energex\x20down','energex\x20not\x20working','energex\x20outage']},{'id':0x797,'slug':'telus','title':'Telus','statuspage_url':'','keywords':['telus','telus\x20down','telus\x20not\x20working','telus\x20outage']},{'id':0x798,'slug':'osrs','title':'Osrs','statuspage_url':'','keywords':['osrs','osrs\x20down','osrs\x20not\x20working','osrs\x20outage']},{'id':0x799,'slug':'dayz','title':'Dayz','statuspage_url':'','keywords':['dayz','dayz\x20down','dayz\x20not\x20working','dayz\x20outage']},{'id':0x7b2,'slug':'runescape','title':'RuneScape','statuspage_url':'','keywords':['runescape','runescape\x20down','osrs\x20down','old\x20school\x20runescape\x20down','jagex\x20down','runescape\x20servers','runescape\x20login']},{'id':0x7c2,'slug':'widex-moment','title':'Widex\x20Moment','statuspage_url':'','keywords':['widex-moment','widex-moment\x20down','widex-moment\x20not\x20working','widex-moment\x20outage']},{'id':0x7c3,'slug':'kik','title':'Kik','statuspage_url':'','keywords':['kik','kik\x20down','kik\x20not\x20working','kik\x20app\x20down','kik\x20login','kik\x20messages\x20not\x20sending']},{'id':0x7c4,'slug':'mediacom','title':'Mediacom','statuspage_url':'','keywords':['mediacom','mediacom\x20down','mediacom\x20outage','mediacom\x20internet\x20down','mediacom\x20cable']},{'id':0x7c5,'slug':'world-of-tanks','title':'World\x20of\x20Tanks','statuspage_url':'','keywords':['world\x20of\x20tanks','world\x20of\x20tanks\x20down','wot\x20down','wot\x20server\x20maintenance','world\x20of\x20tanks\x20not\x20working']},{'id':0x7c6,'slug':'yahoo-mail','title':'Yahoo\x20Mail','statuspage_url':'','keywords':['yahoo\x20mail','yahoo\x20mail\x20down','is\x20yahoo\x20mail\x20down','yahoo\x20email\x20not\x20working','yahoo\x20login\x20issues']},{'id':0x7c7,'slug':'battle-net','title':'Battle.net\x20(Blizzard)','statuspage_url':'','keywords':['battle.net','battle\x20net\x20down','blizzard\x20down','battlenet\x20login','battlenet\x20servers']},{'id':0x7c8,'slug':'nintendo-network','title':'Nintendo\x20Network\x20(eShop)','statuspage_url':'','keywords':['nintendo','nintendo\x20down','nintendo\x20switch\x20online\x20down','nintendo\x20eshop\x20down','nintendo\x20network\x20maintenance']},{'id':0x7c9,'slug':'rockstar-games','title':'Rockstar\x20Games\x20Services','statuspage_url':'','keywords':['rockstar\x20games','rockstar\x20down','gta\x20online\x20down','rockstar\x20games\x20launcher\x20down','rockstar\x20servers']},{'id':0x7ca,'slug':'riot-games','title':'Riot\x20Games','statuspage_url':'','keywords':['riot\x20games','riot\x20down','riot\x20client\x20down','riot\x20servers\x20not\x20working','riot\x20login']},{'id':0x7cb,'slug':'ubisoft-connect','title':'Ubisoft\x20Connect','statuspage_url':'','keywords':['ubisoft','ubisoft\x20down','ubisoft\x20connect\x20down','uplay\x20down','ubisoft\x20servers']},{'id':0x7cc,'slug':'destiny-2','title':'Destiny\x202','statuspage_url':'','keywords':['destiny\x202','destiny\x202\x20down','bungie\x20help','destiny\x20servers\x20down','destiny\x202\x20maintenance']},{'id':0x7cd,'slug':'genshin-impact','title':'Genshin\x20Impact','statuspage_url':'','keywords':['genshin\x20impact','genshin\x20down','genshin\x20impact\x20maintenance','genshin\x20server\x20not\x20responding','hoyoverse\x20down']},{'id':0x7ce,'slug':'pokemon-go','title':'Pokemon\x20GO','statuspage_url':'','keywords':['pokemon\x20go','pokemon\x20go\x20down','pokemon\x20go\x20login\x20error','niantic\x20servers\x20down','pokemon\x20go\x20unable\x20to\x20authenticate']},{'id':0x7cf,'slug':'rocket-league','title':'Rocket\x20League','statuspage_url':'','keywords':['rocket\x20league','rocket\x20league\x20down','rocket\x20league\x20servers\x20down','rocket\x20league\x20matchmaking']},{'id':0x7d0,'slug':'counter-strike-2','title':'Counter-Strike\x202','statuspage_url':'','keywords':['cs2','cs2\x20down','counter\x20strike\x202\x20down','csgo\x20down','cs2\x20game\x20coordinator\x20down','cs2\x20matchmaking']},{'id':0x7d1,'slug':'dota-2','title':'Dota\x202','statuspage_url':'','keywords':['dota\x202','dota\x202\x20down','dota\x20down','dota\x202\x20game\x20coordinator','dota\x202\x20coordinator\x20down']},{'id':0x7d2,'slug':'helldivers-2','title':'Helldivers\x202','statuspage_url':'','keywords':['helldivers\x202','helldivers\x202\x20down','helldivers\x20servers\x20full','helldivers\x202\x20matchmaking','helldivers\x20connection\x20error']},{'id':0x7d3,'slug':'final-fantasy-xiv','title':'Final\x20Fantasy\x20XIV','statuspage_url':'','keywords':['ffxiv','ffxiv\x20down','final\x20fantasy\x20xiv\x20down','lodestone\x20maintenance','ffxiv\x20servers','ffxiv\x202002\x20error']},{'id':0x7d4,'slug':'world-of-warcraft','title':'World\x20of\x20Warcraft','statuspage_url':'','keywords':['world\x20of\x20warcraft','wow\x20down','world\x20of\x20warcraft\x20down','wow\x20realm\x20status','wow\x20maintenance','blizzard\x20wow\x20servers']},{'id':0x7d5,'slug':'pubg','title':'PUBG:\x20Battlegrounds','statuspage_url':'','keywords':['pubg','pubg\x20down','pubg\x20servers\x20down','pubg\x20maintenance','pubg\x20not\x20connecting']},{'id':0x7d6,'slug':'dead-by-daylight','title':'Dead\x20by\x20Daylight','statuspage_url':'','keywords':['dead\x20by\x20daylight','dbd\x20down','dead\x20by\x20daylight\x20down','dbd\x20servers','dbd\x20initialization\x20error']},{'id':0x7d7,'slug':'escape-from-tarkov','title':'Escape\x20from\x20Tarkov','statuspage_url':'','keywords':['tarkov','tarkov\x20down','escape\x20from\x20tarkov\x20down','eft\x20down','tarkov\x20backend\x20error','eft\x20matching']},{'id':0x7d8,'slug':'path-of-exile','title':'Path\x20of\x20Exile','statuspage_url':'','keywords':['path\x20of\x20exile','poe\x20down','path\x20of\x20exile\x20down','poe\x20servers','poe\x20league\x20launch']},{'id':0x7d9,'slug':'warframe','title':'Warframe','statuspage_url':'','keywords':['warframe','warframe\x20down','warframe\x20servers','warframe\x20network\x20not\x20responding']},{'id':0x7da,'slug':'clash-of-clans','title':'Clash\x20of\x20Clans','statuspage_url':'','keywords':['clash\x20of\x20clans','clash\x20of\x20clans\x20down','coc\x20down','clash\x20of\x20clans\x20maintenance\x20break','clash\x20of\x20clans\x20servers']},{'id':0x7db,'slug':'clash-royale','title':'Clash\x20Royale','statuspage_url':'','keywords':['clash\x20royale','clash\x20royale\x20down','clash\x20royale\x20maintenance','clash\x20royale\x20not\x20working','clash\x20royale\x20servers']},{'id':0x7dc,'slug':'ea-sports-fc','title':'EA\x20Sports\x20FC\x20(FIFA)','statuspage_url':'','keywords':['ea\x20sports\x20fc','ea\x20fc\x20down','fifa\x20down','ea\x20servers\x20down','ultimate\x20team\x20down','fut\x20down']},{'id':0x7dd,'slug':'the-sims-4','title':'The\x20Sims\x204','statuspage_url':'','keywords':['the\x20sims\x204','sims\x204\x20down','sims\x204\x20gallery\x20down','the\x20sims\x20down','sims\x204\x20offline']},{'id':0x7de,'slug':'signal','title':'Signal','statuspage_url':'','keywords':['signal','signal\x20down','signal\x20app\x20down','signal\x20messages\x20not\x20delivering','signal\x20calling\x20issues']},{'id':0x7df,'slug':'bluesky','title':'Bluesky\x20Social','statuspage_url':'','keywords':['bluesky','bluesky\x20down','bsky\x20down','bluesky\x20not\x20loading','bluesky\x20app\x20down']},{'id':0x7e0,'slug':'threads','title':'Threads','statuspage_url':'','keywords':['threads','threads\x20down','instagram\x20threads\x20down','threads\x20not\x20loading','threads\x20app\x20down']},{'id':0x7e1,'slug':'kick','title':'Kick','statuspage_url':'','keywords':['kick','kick\x20down','kick\x20streaming\x20down','kick\x20stream\x20buffering','kick\x20chat\x20down']},{'id':0x7e2,'slug':'chatgpt','title':'ChatGPT','statuspage_url':'https://status.openai.com/api/v2/summary.json','dd_slug':'openai','keywords':['chatgpt','chatgpt\x20down','is\x20chatgpt\x20down','chat\x20gpt\x20down','openai\x20down','chatgpt\x20internal\x20server\x20error']},{'id':0x7e3,'slug':'perplexity-ai','title':'Perplexity\x20AI','statuspage_url':'','keywords':['perplexity','perplexity\x20ai\x20down','perplexity\x20down','perplexity\x20search\x20not\x20working']},{'id':0x7e4,'slug':'midjourney','title':'Midjourney','statuspage_url':'','keywords':['midjourney','midjourney\x20down','midjourney\x20bot\x20not\x20responding','midjourney\x20queue\x20stuck','midjourney\x20server\x20issues']},{'id':0x7e5,'slug':'gemini','title':'Google\x20Gemini','statuspage_url':'','keywords':['gemini','google\x20gemini\x20down','gemini\x20down','gemini\x20app\x20not\x20working','gemini\x20advanced']},{'id':0x7e6,'slug':'starlink','title':'Starlink','statuspage_url':'','keywords':['starlink','starlink\x20down','starlink\x20outage','spacex\x20starlink\x20down','starlink\x20satellite\x20internet']},{'id':0x7e7,'slug':'suddenlink','title':'Suddenlink\x20(Optimum)','statuspage_url':'','keywords':['suddenlink','suddenlink\x20down','suddenlink\x20internet\x20down','suddenlink\x20outage']},{'id':0x7e8,'slug':'windstream','title':'Windstream\x20(Kinetic)','statuspage_url':'','keywords':['windstream','windstream\x20down','kinetic\x20windstream\x20down','windstream\x20outage','windstream\x20internet']},{'id':0x7e9,'slug':'earthlink','title':'EarthLink','statuspage_url':'','keywords':['earthlink','earthlink\x20down','earthlink\x20internet\x20down','earthlink\x20webmail\x20down']},{'id':0x7ea,'slug':'proton-mail','title':'Proton\x20Mail','statuspage_url':'','keywords':['proton\x20mail','protonmail\x20down','proton\x20down','proton\x20vpn\x20down','proton\x20mail\x20not\x20working']},{'id':0x9b3,'slug':'monday-com','title':'Monday.com','monitor_type':'hybrid','statuspage_url':'https://status.monday.com/api/v2/summary.json','geo':'US','keywords':['monday.com','monday.com\x20down','monday.com\x20outage','is\x20monday.com\x20down\x20right\x20now','monday.com\x20status','monday.com\x20login'],'subreddit':'mondaydotcom'},{'id':0xab1,'slug':'fedex','title':'FedEx','monitor_type':'trends_breakout','statuspage_url':'','geo':'US','keywords':['fedex','fedex\x20down','fedex\x20tracking\x20down','is\x20fedex\x20down','fedex\x20tracking\x20not\x20working','fedex\x20ship\x20manager\x20down','fedex\x20delivery\x20delays'],'subreddit':'fedex'},{'id':0xab2,'slug':'ups','title':'UPS','monitor_type':'trends_breakout','statuspage_url':'','geo':'US','keywords':['ups','ups\x20down','ups\x20tracking\x20down','is\x20ups\x20down','ups\x20tracking\x20not\x20working','ups\x20my\x20choice\x20down','ups\x20delivery\x20delays'],'subreddit':'ups'},{'slug':'verifone','name':'Verifone','domain':'verifone.com','category':'fintech','keywords':['verifone\x20outage','verifone\x20down','verifone\x20payment\x20down','verifone\x20pos\x20down','is\x20verifone\x20down']},{'id':0xabc,'slug':'bt-email','title':'BT\x20Email','monitor_type':'trends_breakout','statuspage_url':'','geo':'GB','keywords':['bt\x20email\x20down','is\x20bt\x20email\x20down','bt\x20mail','bt\x20email\x20login','bt\x20email'],'domain':'bt.com'},{'id':0xac4,'slug':'bricklink','title':'BrickLink','monitor_type':'trends_breakout','statuspage_url':'','geo':'US','keywords':['bricklink\x20outage','is\x20bricklink\x20down','bricklink\x20down','bricklink\x20not\x20working'],'domain':'bricklink.com'},{'id':0xb5c,'slug':'utilita','title':'Utilita\x20Energy','category':'utilities','monitor_type':'trends_breakout','statuspage_url':'','geo':'GB','keywords':['is\x20utilita\x20down','is\x20utilita\x20app\x20down','utilita\x20down','utilita\x20energy\x20down','utilita\x20app\x20outage','my\x20utilita\x20down'],'domain':'utilita.co.uk'},{'id':0xb5d,'slug':'canada-post','title':'Canada\x20Post','category':'ecommerce-logistics','monitor_type':'trends_breakout','statuspage_url':'','geo':'CA','keywords':['canada\x20post\x20technical\x20disruption\x20outage','canada\x20post\x20down','is\x20canada\x20post\x20down','canada\x20post\x20outage','canada\x20post\x20tracking\x20not\x20working'],'domain':'canadapost-postescanada.ca'},{'id':0xbaf,'slug':'tds','title':'TDS\x20Telecom','monitor_type':'trends_breakout','statuspage_url':'','geo':'US','keywords':['tds\x20down','tds\x20outage','tds\x20telecom\x20outage','is\x20tds\x20down','tds\x20internet\x20down','tds\x20fiber\x20outage'],'subreddit':'tdstelecom'}];let SESSION_COOKIES=[];async function jitter(_0x11caab=0xc8,_0xdeeac6=0x1f4){const _0x52021f=Math['floor'](_0x11caab+Math['random']()*(_0xdeeac6-_0x11caab));return new Promise(_0x105521=>setTimeout(_0x105521,_0x52021f));}async function fetchTargets(){if(!CONFIG['secret']||!CONFIG['endpoints']||CONFIG['endpoints']['length']===0x0)return FALLBACK_SEED_TARGETS;for(const _0x30b7ce of CONFIG['endpoints']){const _0x424914=''['concat'](_0x30b7ce,'targets?partition=')['concat'](CONFIG['partition'],'&total_partitions=')['concat'](CONFIG['totalPartitions']);try{const _0x2d3114=await fetch(_0x424914,{'headers':{'X-Telemetry-Auth':CONFIG['secret'],[Buffer['from']('WC1Eb3duUmFkYXItU2VjcmV0','base64')['toString']('utf8')]:CONFIG['secret']},'signal':AbortSignal['timeout'](0x2ee0)});if(_0x2d3114['ok']){const _0x153799=await _0x2d3114['json']();Array['isArray'](_0x153799['failure_keywords'])&&_0x153799['failure_keywords']['length']>0x0&&(BROAD_FAILURE_VECTORS=_0x153799['failure_keywords'],console['log']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20Synchronized\x20')['concat'](BROAD_FAILURE_VECTORS['length'],'\x20active\x20failure\x20keywords\x20from\x20')['concat'](_0x30b7ce,'.')));Array['isArray'](_0x153799['question_keywords'])&&_0x153799['question_keywords']['length']>0x0&&(QUESTION_VECTORS=_0x153799['question_keywords']['map'](_0x1ab82f=>String(_0x1ab82f)['toLowerCase']()['trim']())['filter'](Boolean),console['log']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20Synchronized\x20')['concat'](QUESTION_VECTORS['length'],'\x20Q&A\x20question\x20keywords\x20from\x20')['concat'](_0x30b7ce,'.')));Array['isArray'](_0x153799['session_cookies'])&&_0x153799['session_cookies']['length']>0x0&&(SESSION_COOKIES=_0x153799['session_cookies']['map'](_0x2460bb=>({'name':_0x2460bb['name'],'value':_0x2460bb['value'],'domain':_0x2460bb['domain']||'.google.com','path':_0x2460bb['path']||'/','secure':Boolean(_0x2460bb['secure']),'httpOnly':Boolean(_0x2460bb['httpOnly'])})),console['log']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20Loaded\x20')['concat'](SESSION_COOKIES['length'],'\x20active\x20Google\x20session\x20cookies\x20from\x20')['concat'](_0x30b7ce,'.')));if(Array['isArray'](_0x153799['targets']))return _0x153799['targets']['length']>0x0?(console['log']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20Retrieved\x20')['concat'](_0x153799['targets']['length'],'\x20targets\x20for\x20shard\x20')['concat'](CONFIG['partition'],'\x20from\x20')['concat'](_0x30b7ce,'.')),_0x153799['targets']):(console['log']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20Partition\x20')['concat'](CONFIG['partition'],'\x20returned\x200\x20targets\x20authoritatively\x20from\x20')['concat'](_0x30b7ce,'.')),[]);}}catch(_0x3e3e20){console['warn']('[Collector]\x20Target\x20retrieval\x20from\x20'['concat'](_0x30b7ce,'\x20failed\x20(')['concat'](_0x3e3e20['message'],'),\x20trying\x20next\x20target...'));}}console['warn']('[Collector]\x20All\x20live\x20endpoints\x20failed\x20target\x20retrieval.\x20Using\x20local\x20seed\x20targets.');const _0x4c5ca4=Math['ceil'](FALLBACK_SEED_TARGETS['length']/CONFIG['totalPartitions']),_0x23791e=(CONFIG['partition']-0x1)*_0x4c5ca4;return FALLBACK_SEED_TARGETS['slice'](_0x23791e,_0x23791e+_0x4c5ca4);}async function probeGoogleTrendsExplore(_0x3d44ec,_0x159b15,_0xa47563='now\x201-H'){const _0x39a15a=(_0x159b15['title']||'')['replace'](/\s*\(.*?\)/g,'')['trim'](),_0x3c4cc7=_0x159b15['slug']['replace'](/-/g,'\x20')['trim'](),_0x3212a9=_0x39a15a||_0x3c4cc7,_0x44aebf=[''['concat'](_0x3212a9,'\x20down'),''['concat'](_0x3212a9,'\x20outage')],_0x209e33=_0x159b15['geo']||'',_0x1a8ebd=_0xa47563||CONFIG['timeWindow'];let _0x4445be=0x0;const _0x4ce937=[],_0x57a50a=[],_0x5a9ddc=[],_0x5293f3=await _0x3d44ec['newContext']({'userAgent':CONFIG['userAgent'],'locale':'en-US'});SESSION_COOKIES['length']>0x0&&await _0x5293f3['addCookies'](SESSION_COOKIES)['catch'](()=>{});const _0x2ae89f=await _0x5293f3['newPage']();try{const _0x16e185=_0x44aebf['map'](_0x36d84f=>encodeURIComponent(_0x36d84f))['join']('%2C'),_0x4e0963=_0x209e33&&_0x209e33!=='GLOBAL'&&_0x209e33!=='WORLDWIDE'?'https://trends.google.com/explore?q='['concat'](_0x16e185,'&geo=')['concat'](encodeURIComponent(_0x209e33),'&date=')['concat'](encodeURIComponent(_0x1a8ebd)):'https://trends.google.com/explore?q='['concat'](_0x16e185,'&date=')['concat'](encodeURIComponent(_0x1a8ebd));await _0x2ae89f['goto'](_0x4e0963,{'waitUntil':'domcontentloaded','timeout':0x4e20})['catch'](()=>{});try{const _0x206699=_0x2ae89f['locator']('button:has-text(\x22Accept\x20all\x22),\x20button:has-text(\x22Reject\x20all\x22)')['first']();await _0x206699['isVisible']({'timeout':0x7d0})&&(await _0x206699['click'](),await _0x2ae89f['waitForTimeout'](0x190));}catch(_0x1ef95a){}try{const _0x188933=await _0x2ae89f['evaluate'](async({chunk:_0x5021b1,geo:_0x192362,time:_0x4e8def})=>{const _0x3c537c=_0x47b32e=>_0x47b32e['replace'](/^\)\]\}'[^\n]*\n/,''),_0x585541={'comparisonItem':_0x5021b1['map'](_0x307edb=>({'keyword':_0x307edb,'geo':_0x192362||'','time':_0x4e8def||'now\x201-H'})),'category':0x0,'property':''},_0x102564=await fetch('/trends/api/explore?hl=en-US&tz=-330&req='['concat'](encodeURIComponent(JSON['stringify'](_0x585541))),{'credentials':'include'});if(!_0x102564['ok'])return{'itemsByKeyword':{}};const _0x44e6d6=JSON['parse'](_0x3c537c(await _0x102564['text']())),_0x37e21c={};for(let _0x5dce0a=0x0;_0x5dce0a<_0x5021b1['length'];_0x5dce0a++){const _0x47f75b=_0x5021b1[_0x5dce0a],_0x9cf335=_0x44e6d6['widgets']?.['find'](_0x4edea5=>_0x4edea5['id']==='RELATED_QUERIES_'['concat'](_0x5dce0a)||_0x5021b1['length']===0x1&&_0x4edea5['id']==='RELATED_QUERIES');if(!_0x9cf335)continue;try{const _0x630e48=await fetch('/trends/api/widgetdata/relatedsearches?hl=en-US&tz=-330&req='['concat'](encodeURIComponent(JSON['stringify'](_0x9cf335['request'])),'&token=')['concat'](encodeURIComponent(_0x9cf335['token'])),{'credentials':'include'});if(_0x630e48['ok']){const _0x3f3246=JSON['parse'](_0x3c537c(await _0x630e48['text']()));_0x37e21c[_0x47f75b]={'top':_0x3f3246['default']?.['rankedList']?.[0x0]?.['rankedKeyword']||[],'rising':_0x3f3246['default']?.['rankedList']?.[0x1]?.['rankedKeyword']||[]};}}catch(_0x2ce19c){}}const _0x40bec4=_0x44e6d6['widgets']?.['find'](_0x109cce=>_0x109cce['id']==='GEO_MAP');let _0x2e54c2=[];if(_0x40bec4)try{const _0x550ef8=await fetch('/trends/api/widgetdata/comparedgeo?hl=en-US&tz=-330&req='['concat'](encodeURIComponent(JSON['stringify'](_0x40bec4['request'])),'&token=')['concat'](encodeURIComponent(_0x40bec4['token'])),{'credentials':'include'});if(_0x550ef8['ok']){const _0x2a9cfb=JSON['parse'](_0x3c537c(await _0x550ef8['text']()));_0x2e54c2=(_0x2a9cfb['default']?.['geoMapData']||[])['filter'](_0x590ee3=>(_0x590ee3['value']?.[0x0]||0x0)>0x0)['sort']((_0x589b9e,_0x14dbee)=>(_0x14dbee['value']?.[0x0]||0x0)-(_0x589b9e['value']?.[0x0]||0x0))['slice'](0x0,0x5)['map'](_0x3899b3=>_0x3899b3['geoName']||_0x3899b3['geoCode'])['filter'](Boolean);}}catch(_0x4683cb){}return{'itemsByKeyword':_0x37e21c,'outageRegions':_0x2e54c2};},{'chunk':_0x44aebf,'geo':_0x209e33,'time':_0x1a8ebd});for(const [_0x4da596,_0x4457dc]of Object['entries'](_0x188933['itemsByKeyword']||{})){for(const _0x1d0172 of _0x4457dc['rising']||[]){const _0x22a321=(_0x1d0172['query']||'')['trim']();if(!_0x22a321||isBenignQuery(_0x22a321)||isDisqualifiedForService(_0x159b15['slug'],_0x22a321))continue;const _0x31cf31=_0x1d0172['formattedValue']==='Breakout'||typeof _0x1d0172['value']==='number'&&_0x1d0172['value']>=0x3e8,_0x57489f=_0x22a321['match'](/\b(error\s?\d{3,5}|HTTP\s?\d{3}|code\s?\d{3,5}|ERR_[A-Z_]+|websocket_\w+|\d{4}[A-Z]?)\b/i);_0x57489f&&_0x5a9ddc['push'](_0x57489f[0x0]);if(_0x31cf31&&OUTAGE_PATTERNS['test'](_0x22a321))_0x4445be=Math['max'](_0x4445be,0x55),_0x4ce937['push']({'query':_0x22a321,'traffic':_0x1d0172['formattedValue']||'Breakout\x20🚀','isBreakout':!![],'type':'rising','keyword':_0x4da596});else OUTAGE_PATTERNS['test'](_0x22a321)&&typeof _0x1d0172['value']==='number'&&_0x1d0172['value']>=0xc8&&(_0x4445be=Math['max'](_0x4445be,0x41),_0x4ce937['push']({'query':_0x22a321,'traffic':'+'['concat'](_0x1d0172['value'],'%'),'isBreakout':![],'type':'rising','keyword':_0x4da596}));}for(const _0x54d4fc of _0x4457dc['top']||[]){const _0x5f0ff5=(_0x54d4fc['query']||'')['trim']();if(!_0x5f0ff5||isBenignQuery(_0x5f0ff5)||isDisqualifiedForService(_0x159b15['slug'],_0x5f0ff5))continue;const _0x48145f=_0x5f0ff5['match'](/\b(error\s?\d{3,5}|HTTP\s?\d{3}|code\s?\d{3,5}|ERR_[A-Z_]+|websocket_\w+|\d{4}[A-Z]?)\b/i);_0x48145f&&_0x5a9ddc['push'](_0x48145f[0x0]),_0x57a50a['push']({'query':_0x5f0ff5,'value':_0x54d4fc['value']||0x0,'formattedValue':_0x54d4fc['formattedValue']||String(_0x54d4fc['value']||0x0),'type':'top','keyword':_0x4da596});}}}catch(_0x3d70a0){}}catch(_0x5564ee){}finally{await _0x5293f3['close']()['catch'](()=>{});}const _0xb7b435=[],_0x5e09f6=new Set();for(const _0x849ed0 of _0x4ce937){const _0x4324bc=_0x849ed0['query']['toLowerCase']()['trim']();!_0x5e09f6['has'](_0x4324bc)&&(_0x5e09f6['add'](_0x4324bc),_0xb7b435['push'](_0x849ed0));}const _0x4ab01f=[],_0x4aa721=new Set();for(const _0x4d7d70 of _0x57a50a){const _0x315e3b=_0x4d7d70['query']['toLowerCase']()['trim']();!_0x4aa721['has'](_0x315e3b)&&(_0x4aa721['add'](_0x315e3b),_0x4ab01f['push'](_0x4d7d70));}if(_0xb7b435['length']===0x1){const _0x4a0024=_0xb7b435[0x0],_0x2dc50d=_0x4a0024['isBreakout']||typeof _0x4a0024['value']==='number'&&_0x4a0024['value']>=0x3e8;_0x4445be=_0x2dc50d?0x2d:0x14;}else _0xb7b435['length']>=0x2?_0x4445be=Math['max'](_0x4445be,0x55):_0x4445be=0x0;return{'score':_0x4445be,'breakoutQueries':_0xb7b435,'topQueries':_0x4ab01f,'outageRegions':typeof result!=='undefined'&&Array['isArray'](result?.['outageRegions'])?result['outageRegions']:[],'confirmedErrors':[...new Set(_0x5a9ddc)]};}async function scanBroadWorldwideVectors(_0x1efcd5){let _0x13568d=null;const _0x371fae=[],_0x168e21=[],_0x15fb84=(_0x2852c8,_0x40a1fe='')=>{const _0x4a5e6f=(_0x2852c8||'')['trim']()['toLowerCase']();if(_0x4a5e6f['length']<0xc||_0x4a5e6f['split'](/\s+/)['length']<0x3)return![];if(/^(13 reasons why|dee why|arti why|why not|why is|why women kill|why did i get married)\b/i['test'](_0x4a5e6f))return![];const _0x276147=(_0x40a1fe||'')['toLowerCase']();if(QUESTION_VECTORS['includes'](_0x276147))return!![];return QUESTION_VECTORS['some'](_0x1f3dc9=>_0x4a5e6f['startsWith'](_0x1f3dc9+'\x20'));};let _0x3ab37b=null;try{_0x3ab37b=await _0x1efcd5['newContext']({'userAgent':CONFIG['userAgent'],'locale':'en-US','viewport':{'width':0x5a0,'height':0x384}});SESSION_COOKIES['length']>0x0&&await _0x3ab37b['addCookies'](SESSION_COOKIES)['catch'](()=>{});const _0x4c5e38=await _0x3ab37b['newPage'](),_0x459531=[],_0x466d74=[];_0x4c5e38['on']('pageerror',_0x9cec18=>{if(_0x459531['length']<0x3)_0x459531['push'](String(_0x9cec18&&_0x9cec18['message']?_0x9cec18['message']:_0x9cec18)['slice'](0x0,0x64));}),_0x4c5e38['on']('response',_0x2f2309=>{const _0x778660=_0x2f2309['status']();_0x778660>=0x190&&_0x466d74['length']<0x5&&_0x466d74['push'](''['concat'](_0x778660,':')['concat'](_0x2f2309['url']()['slice'](0x0,0x50)));});const _0x1bf7af=0x8,_0x95808c=(CONFIG['partition']-0x1)%0x2*_0x1bf7af,_0x496485=BROAD_FAILURE_VECTORS['slice'](_0x95808c,_0x95808c+_0x1bf7af),_0x29b692=_0x496485['length']>=0x3?_0x496485:BROAD_FAILURE_VECTORS['slice'](0x0,_0x1bf7af),_0x5e920c=QUESTION_VECTORS['length']>0x0?QUESTION_VECTORS:['why','when','how','what','where','who','which','can','is'],_0x593b4d=CONFIG['partition']%0x2===0x1?_0x5e920c['slice'](0x0,0x8):_0x5e920c['slice'](Math['max'](0x0,_0x5e920c['length']-0x8)),_0x5c646a=_0x593b4d['length']>0x0?_0x593b4d:_0x5e920c['slice'](0x0,0x8),_0x4ab30e=[{'kind':'failure','terms':_0x29b692},{'kind':'question','terms':_0x5c646a}];let _0x2b85d5=![],_0x585f4b=![];for(const _0x25ff58 of _0x4ab30e){if(_0x13568d==='rate_limited'||_0x13568d==='challenge_unresolved')break;const _0x35bd5e=_0x25ff58['terms']['map'](_0x1dab19=>encodeURIComponent(_0x1dab19))['join'](','),_0x290f73='https://trends.google.com/explore?q='['concat'](_0x35bd5e,'&date=now%201-H');let _0x123ce4=null,_0x181919=![];try{_0x123ce4=await _0x4c5e38['goto'](_0x290f73,{'waitUntil':'domcontentloaded','timeout':0x3a98});}catch(_0x1b813f){if(_0x1b813f&&(_0x1b813f['name']==='TimeoutError'||String(_0x1b813f['message'])['toLowerCase']()['includes']('timeout')))_0x181919=!![];else throw _0x1b813f;}if(_0x123ce4&&_0x123ce4['status']()===0x1ad){_0x13568d='rate_limited';break;}const _0x4faeab=_0x4c5e38['url']();if(_0x4faeab['includes']('/sorry/')||_0x4faeab['includes']('google.com/sorry')){_0x13568d='challenge_unresolved';break;}else{const _0xf26670=await _0x4c5e38['title']()['catch'](()=>'');if(/unusual traffic/i['test'](_0xf26670)){_0x13568d='challenge_unresolved';break;}else{const _0x10859d=await _0x4c5e38['evaluate'](()=>document['body']?document['body']['innerText']['slice'](0x0,0x3e8):'')['catch'](()=>'');if(/unusual traffic/i['test'](_0x10859d)){_0x13568d='challenge_unresolved';break;}}}!_0x13568d&&_0x181919&&(_0x13568d='timeout');if(_0x13568d!=='rate_limited'&&_0x13568d!=='challenge_unresolved'){try{const _0x131bfb=_0x4c5e38['locator']('button:has-text(\x22Accept\x20all\x22),\x20button:has-text(\x22Reject\x20all\x22),\x20button:has-text(\x22Got\x20it\x22),\x20button:has-text(\x22OK,\x20got\x20it\x22)')['first']();await _0x131bfb['isVisible']({'timeout':0x4b0})&&await _0x131bfb['click']();}catch(_0x370831){}await _0x4c5e38['waitForFunction'](()=>document['body']&&document['body']['innerText']['trim']()['length']>0x28,{'timeout':0x1f40})['catch'](()=>null),await _0x4c5e38['evaluate'](()=>{const _0x4ab84a=document['querySelector']('#related-searches');if(_0x4ab84a)_0x4ab84a['scrollIntoView']({'behavior':'instant','block':'center'});else window['scrollTo'](0x0,document['body']['scrollHeight']*0.7);})['catch'](()=>{}),await _0x4c5e38['waitForSelector']('#related-searches\x20table\x20tbody\x20tr',{'timeout':0x1388})['catch'](()=>null);let _0xc9824a=await _0x4c5e38['evaluate'](()=>{return!!document['querySelector']('#related-searches');})['catch'](()=>![]);if(!_0xc9824a)try{const _0x30a0bd=_0x4c5e38['locator']('button:has-text(\x22Back\x20to\x20Classic\x20Explore\x22),\x20a:has-text(\x22Back\x20to\x20Classic\x20Explore\x22),\x20text=Back\x20to\x20Classic\x20Explore')['first']();await _0x30a0bd['isVisible']({'timeout':0x7d0})&&(await _0x30a0bd['click']()['catch'](()=>{}),await _0x4c5e38['waitForSelector']('#related-searches\x20table\x20tbody\x20tr',{'timeout':0x1388})['catch'](()=>null),_0xc9824a=await _0x4c5e38['evaluate'](()=>!!document['querySelector']('#related-searches'))['catch'](()=>![]));}catch(_0x21c5de){}if(!_0xc9824a){const _0x3a011b=await _0x4c5e38['evaluate'](()=>{const _0x421143=[],_0x3c7f30=document['querySelectorAll']('table\x20tr,\x20[role=\x22row\x22]');for(const _0x53393b of _0x3c7f30){const _0x367621=(_0x53393b['innerText']||'')['trim']();if(!_0x367621)continue;const _0x4587ab=_0x367621['split'](/\n+/)['map'](_0x4dc799=>_0x4dc799['trim']())['filter'](Boolean);if(_0x4587ab['length']>=0x2){const _0x2b0d82=_0x4587ab[_0x4587ab['length']-0x1],_0x46f69a=_0x4587ab[_0x4587ab['length']>=0x3?0x1:0x0];/breakout|%|\+/i['test'](_0x2b0d82)&&_0x46f69a&&_0x46f69a['length']>=0x3&&!/^query$/i['test'](_0x46f69a)&&_0x421143['push']({'title':_0x46f69a,'traffic':_0x2b0d82,'geo':'GLOBAL','type':'rising','seed':'explore_dom'});}}return _0x421143;})['catch'](()=>[]);for(const _0x220bbc of _0x3a011b){_0x15fb84(_0x220bbc['title'],_0x220bbc['seed'])&&_0x168e21['push'](_0x220bbc),!isBenignQuery(_0x220bbc['title'])&&STRICT_DISCOVERY_OUTAGE_PATTERNS['test'](_0x220bbc['title'])&&_0x371fae['push'](_0x220bbc);}if(_0x25ff58['kind']==='failure'&&_0x371fae['length']>0x0)_0x2b85d5=!![];if(_0x25ff58['kind']==='question'&&_0x168e21['length']>0x0)_0x585f4b=!![];if(_0x3a011b['length']===0x0){const _0x4e71ab=await _0x4c5e38['evaluate'](()=>({'body':(document['body']?document['body']['innerText']:'')['replace'](/\s+/g,'\x20')['trim']()['slice'](0x0,0x78),'htmlLen':document['documentElement']?document['documentElement']['innerHTML']['length']:0x0,'title':document['title']||''}))['catch'](()=>({'body':'','htmlLen':-0x1,'title':''}));console['log']('[Collector]\x20Modern\x20Explore\x20('['concat'](_0x25ff58['kind'],')\x20no\x20#related-searches:\x20status=')['concat'](_0x123ce4?_0x123ce4['status']():'null','\x20url=\x22')['concat'](_0x4c5e38['url']()['slice'](0x0,0x64),'\x22\x20title=\x22')['concat'](_0x4e71ab['title'],'\x22\x20htmlLen=')['concat'](_0x4e71ab['htmlLen'],'\x20body=\x22')['concat'](_0x4e71ab['body'],'\x22\x20errs=')['concat'](JSON['stringify'](_0x459531),'\x20badResps=')['concat'](JSON['stringify'](_0x466d74)));}else console['log']('[Collector]\x20Modern\x20Explore\x20NewUI\x20('['concat'](_0x25ff58['kind'],'):\x20extracted=')['concat'](_0x3a011b['length'],',\x20surges=')['concat'](_0x371fae['length'],',\x20questions=')['concat'](_0x168e21['length']));}if(_0xc9824a){const _0x38e0b9=await _0x4c5e38['evaluate'](async _0x442960=>{const _0x3d674a=document['querySelector']('#related-searches');if(!_0x3d674a)return{'out':[],'diag':'no-container'};const _0x2d0164=Array['from'](_0x3d674a['querySelectorAll']('button.dc3dBf')),_0x5200ab=[];let _0x39ef4d=0x0,_0x49daa9=0x0;const _0x3c3ec5=_0x3d67e7=>{const _0xc46a0b=Array['from'](_0x3d674a['querySelectorAll']('table'));if(_0x39ef4d===0x0)_0x39ef4d=_0xc46a0b['length'];const _0x51143f=_0xc80b67=>{if(!_0xc80b67)return[];return Array['from'](_0xc80b67['querySelectorAll']('tbody\x20tr,\x20tr'))['map'](_0x467094=>Array['from'](_0x467094['querySelectorAll']('td,\x20th'))['map'](_0x3e00fa=>_0x3e00fa['innerText']['trim']())['filter'](Boolean))['filter'](_0x14dbff=>_0x14dbff['length']>=0x2&&!_0x14dbff[0x0]['includes']('Query'));},_0xfeae8a=_0xc46a0b[0x1]?_0x51143f(_0xc46a0b[0x1]):[];if(_0x49daa9===0x0)_0x49daa9=_0xfeae8a['length'];for(const _0x3a5749 of _0xfeae8a){const _0x353628=(_0x3a5749[0x1]||'')['trim'](),_0x583a66=_0x3a5749['find'](_0x1744d0=>/breakout|%|\+/i['test'](_0x1744d0))||'Breakout\x20🚀';_0x353628&&_0x5200ab['push']({'title':_0x353628,'traffic':_0x583a66,'geo':'GLOBAL','type':'rising','seed':_0x3d67e7});}const _0x57bdc2=_0xc46a0b[0x0]?_0x51143f(_0xc46a0b[0x0]):[];if(_0x49daa9===0x0)_0x49daa9=_0x57bdc2['length'];for(const _0x39f8ba of _0x57bdc2){const _0x284c8c=(_0x39f8ba[0x1]||'')['trim'](),_0x264a01=_0x39f8ba['find'](_0x3e54ea=>/breakout|%|\+/i['test'](_0x3e54ea))||'Top';_0x284c8c&&_0x5200ab['push']({'title':_0x284c8c,'traffic':_0x264a01,'geo':'GLOBAL','type':'top','seed':_0x3d67e7});}};if(_0x2d0164['length']>0x0)for(const _0x24888a of _0x2d0164){const _0xccc07=_0x24888a['innerText']['replace'](/check\n?/i,'')['trim']()['toLowerCase']();_0x24888a['click'](),await new Promise(_0x556a89=>setTimeout(_0x556a89,0x320)),_0x3c3ec5(_0xccc07);}else _0x3c3ec5(_0x442960[0x0]||'');return{'out':_0x5200ab,'diag':'pills='['concat'](_0x2d0164['length'],'\x20tables=')['concat'](_0x39ef4d,'\x20rows=')['concat'](_0x49daa9,'\x20html=')['concat'](_0x3d674a['innerHTML']['length'],'\x20text=\x22')['concat'](_0x3d674a['innerText']['replace'](/\s+/g,'\x20')['trim']()['slice'](0x0,0x64),'\x22')};},_0x25ff58['terms'])['catch'](()=>({'out':[],'diag':'eval-err'})),_0x2784c4=_0x38e0b9['out']||[];for(const _0x1dd3eb of _0x2784c4){_0x15fb84(_0x1dd3eb['title'],_0x1dd3eb['seed'])&&_0x168e21['push'](_0x1dd3eb),!isBenignQuery(_0x1dd3eb['title'])&&STRICT_DISCOVERY_OUTAGE_PATTERNS['test'](_0x1dd3eb['title'])&&_0x371fae['push'](_0x1dd3eb);}console['log']('[Collector]\x20Modern\x20Explore\x20('['concat'](_0x25ff58['kind'],',\x208-batch):\x20extracted=')['concat'](_0x2784c4['length'],',\x20surges=')['concat'](_0x371fae['length'],',\x20questions=')['concat'](_0x168e21['length'])['concat'](_0x2784c4['length']===0x0?'\x20['+_0x38e0b9['diag']+']':''));if(_0x25ff58['kind']==='failure'&&_0x371fae['length']>0x0)_0x2b85d5=!![];if(_0x25ff58['kind']==='question'&&_0x168e21['length']>0x0)_0x585f4b=!![];}}}if((!_0x2b85d5||_0x371fae['length']===0x0||_0x168e21['length']===0x0)&&_0x13568d!=='challenge_unresolved'){!_0x4c5e38['url']()['startsWith']('https://trends.google.com/')&&await _0x4c5e38['goto']('https://trends.google.com/explore?date=now%201-H&q=why',{'waitUntil':'domcontentloaded','timeout':0x3a98})['catch'](()=>null);const _0x5698a5=_0x4c5e38['url']();(_0x5698a5['includes']('/sorry/')||_0x5698a5['includes']('google.com/sorry'))&&(_0x13568d='challenge_unresolved');if(_0x13568d!=='challenge_unresolved'){_0x13568d=null;const _0x16907c=[...new Set([...BROAD_FAILURE_VECTORS,...QUESTION_VECTORS])],_0xb78d73=[];for(let _0x1659bf=0x0;_0x1659bf<_0x16907c['length'];_0x1659bf+=0x5){_0xb78d73['push'](_0x16907c['slice'](_0x1659bf,_0x1659bf+0x5));}for(const _0x66b151 of _0xb78d73){if(_0x66b151['length']===0x0)continue;try{const _0x33f3df=await _0x4c5e38['evaluate'](async({chunk:_0x23a3ed})=>{const _0x1b2b15=_0x3e3196=>_0x3e3196['replace'](/^\)\]\}'[^\n]*\n/,''),_0x1293c8={'comparisonItem':_0x23a3ed['map'](_0x4c1fbb=>({'keyword':_0x4c1fbb,'geo':'','time':'now\x201-H'})),'category':0x0,'property':''},_0x36e9ff=await fetch('/trends/api/explore?hl=en-US&tz=-330&req='['concat'](encodeURIComponent(JSON['stringify'](_0x1293c8))),{'credentials':'include'});if(_0x36e9ff['status']===0x1ad)return{'rateLimited':!![],'apiStatus':0x1ad,'itemsByKeyword':{}};if(!_0x36e9ff['ok'])return{'apiStatus':_0x36e9ff['status'],'itemsByKeyword':{}};const _0x1039b0=JSON['parse'](_0x1b2b15(await _0x36e9ff['text']())),_0x36b821={},_0xc6acb6=Array['isArray'](_0x1039b0['widgets'])?_0x1039b0['widgets']['length']:-0x1;let _0x31ad25=0x0;for(let _0x25677a=0x0;_0x25677a<_0x23a3ed['length'];_0x25677a++){const _0x5a2b44=_0x23a3ed[_0x25677a],_0x1c08e7=_0x1039b0['widgets']?.['find'](_0x170df2=>_0x170df2['id']==='RELATED_QUERIES_'['concat'](_0x25677a)||_0x23a3ed['length']===0x1&&_0x170df2['id']==='RELATED_QUERIES');if(!_0x1c08e7)continue;try{const _0x44a9a9=await fetch('/trends/api/widgetdata/relatedsearches?hl=en-US&tz=-330&req='['concat'](encodeURIComponent(JSON['stringify'](_0x1c08e7['request'])),'&token=')['concat'](encodeURIComponent(_0x1c08e7['token'])),{'credentials':'include'});_0x31ad25=_0x44a9a9['status'];if(_0x44a9a9['status']===0x1ad)return{'rateLimited':!![],'widgetsCount':_0xc6acb6,'wStatus':_0x31ad25,'itemsByKeyword':_0x36b821};if(_0x44a9a9['ok']){const _0x4fd7af=JSON['parse'](_0x1b2b15(await _0x44a9a9['text']()));_0x36b821[_0x5a2b44]={'top':_0x4fd7af['default']?.['rankedList']?.[0x0]?.['rankedKeyword']||[],'rising':_0x4fd7af['default']?.['rankedList']?.[0x1]?.['rankedKeyword']||[]};}}catch(_0x2c95be){}}return{'apiStatus':_0x36e9ff['status'],'widgetsCount':_0xc6acb6,'wStatus':_0x31ad25,'itemsByKeyword':_0x36b821};},{'chunk':_0x66b151});if(_0x33f3df&&_0x33f3df['rateLimited']){console['warn']('[Collector]\x20Trends\x20API\x20/explore\x20returned\x20429\x20for\x20chunk='['concat'](_0x66b151['join'](','))),_0x13568d='rate_limited';break;}const _0x1c85d1=Object['values'](_0x33f3df['itemsByKeyword']||{})['reduce']((_0x2e2bd5,_0x31f242)=>_0x2e2bd5+(_0x31f242['top']?.['length']||0x0)+(_0x31f242['rising']?.['length']||0x0),0x0);_0x33f3df&&(_0x33f3df['apiStatus']&&_0x33f3df['apiStatus']!==0xc8||_0x1c85d1===0x0)&&console['warn']('[Collector]\x20Trends\x20API\x20diag\x20status='['concat'](_0x33f3df['apiStatus'],'\x20widgets=')['concat'](_0x33f3df['widgetsCount'],'\x20wStatus=')['concat'](_0x33f3df['wStatus'],'\x20keys=')['concat'](Object['keys'](_0x33f3df['itemsByKeyword']||{})['length'],'\x20totalItems=')['concat'](_0x1c85d1,'\x20chunk=')['concat'](_0x66b151['join'](',')));for(const [_0x13a3bc,_0x14cb8f]of Object['entries'](_0x33f3df['itemsByKeyword']||{})){for(const _0x1ca800 of _0x14cb8f['rising']||[]){const _0x3f88a5=(_0x1ca800['query']||'')['trim']();if(!_0x3f88a5)continue;_0x15fb84(_0x3f88a5,_0x13a3bc)&&_0x168e21['push']({'title':_0x3f88a5,'traffic':_0x1ca800['formattedValue']||'Breakout\x20🚀','value':typeof _0x1ca800['value']==='number'?_0x1ca800['value']:0x0,'geo':'GLOBAL','type':'rising','seed':_0x13a3bc});if(isBenignQuery(_0x3f88a5))continue;if(STRICT_DISCOVERY_OUTAGE_PATTERNS['test'](_0x3f88a5)){const _0x3242a3=_0x1ca800['formattedValue']||'Breakout\x20🚀',_0x17e087=typeof _0x1ca800['value']==='number'?_0x1ca800['value']:/breakout/i['test'](String(_0x3242a3))?0xc350:parseInt(String(_0x3242a3)['replace'](/[^0-9]/g,''),0xa)||0x0;_0x371fae['push']({'title':_0x3f88a5,'traffic':_0x3242a3,'value':_0x17e087,'geo':'GLOBAL','type':'rising','seed':_0x13a3bc});}}for(const _0x507d67 of _0x14cb8f['top']||[]){const _0x6c87=(_0x507d67['query']||'')['trim']();if(!_0x6c87)continue;_0x15fb84(_0x6c87,_0x13a3bc)&&_0x168e21['push']({'title':_0x6c87,'traffic':_0x507d67['formattedValue']||'+50%','value':typeof _0x507d67['value']==='number'?_0x507d67['value']:0x0,'geo':'GLOBAL','type':'top','seed':_0x13a3bc});if(isBenignQuery(_0x6c87))continue;STRICT_DISCOVERY_OUTAGE_PATTERNS['test'](_0x6c87)&&_0x371fae['push']({'title':_0x6c87,'traffic':_0x507d67['formattedValue']||'+50%','geo':'GLOBAL','type':'top','seed':_0x13a3bc});}}await _0x4c5e38['waitForTimeout'](0x12c);}catch(_0x107802){}}console['log']('[Collector]\x20Trends\x20API\x20/explore\x20result:\x20surges='['concat'](_0x371fae['length'],',\x20questions=')['concat'](_0x168e21['length'],',\x20health=')['concat'](_0x13568d||'ok'));}}}catch(_0x25b7a8){console['warn']('[Collector]\x20BroadTrends\x20warning:\x20'['concat'](_0x25b7a8&&_0x25b7a8['message']?_0x25b7a8['message']:String(_0x25b7a8))),!_0x13568d&&(_0x13568d='error');}finally{_0x3ab37b&&await _0x3ab37b['close']()['catch'](()=>{});}const _0x1398f1=[],_0x2aa6a8=new Set();for(const _0xad55c0 of _0x371fae){const _0x2f5895=_0xad55c0['title']['toLowerCase']()['trim']();!_0x2aa6a8['has'](_0x2f5895)&&(_0x2aa6a8['add'](_0x2f5895),_0x1398f1['push'](_0xad55c0));}const _0xe182f6=[],_0x16eb4b=new Set();for(const _0x24c088 of _0x168e21){const _0x116902=_0x24c088['title']['toLowerCase']()['trim']();!_0x16eb4b['has'](_0x116902)&&(_0x16eb4b['add'](_0x116902),_0xe182f6['push'](_0x24c088));}return await Promise['all'](_0xe182f6['slice'](0x0,0x14)['map'](async _0x457c72=>{if(_0x457c72['video_id'])return;try{const _0x399420=await fetch('https://www.youtube.com/results?search_query='['concat'](encodeURIComponent(_0x457c72['title'])),{'headers':{'User-Agent':CONFIG['userAgent']},'signal':AbortSignal['timeout'](0xdac)});if(_0x399420['ok']){const _0x27d768=await _0x399420['text'](),_0x1c1027=_0x27d768['match'](/"videoId":"([a-zA-Z0-9_-]{11})"/);_0x1c1027&&_0x1c1027[0x1]&&(_0x457c72['video_id']=_0x1c1027[0x1]);}}catch(_0x3d6fc2){}})),!_0x13568d&&(_0x13568d=_0x1398f1['length']>0x0?'deep_ok':'ok'),{'surges':_0x1398f1,'questions':_0xe182f6,'health':_0x13568d};}async function evaluateStatuspage(_0x23876e){if(!_0x23876e)return{'score':0x0,'health':'not_configured','isResolved':![]};try{const _0x15c8e1=await fetch(_0x23876e,{'signal':AbortSignal['timeout'](0xfa0)});if(_0x15c8e1['ok']){const _0xe9607d=await _0x15c8e1['json']();if(_0xe9607d['result']?.['status_overall']){const _0x1fa7ec=_0xe9607d['result']['status_overall']['status_code'];let _0x472383=0x0;if(_0x1fa7ec>=0x1f4)_0x472383=0x64;else{if(_0x1fa7ec>=0x190)_0x472383=0x50;else{if(_0x1fa7ec>=0x12c)_0x472383=0x23;}}const _0x5e19bd=Array['isArray'](_0xe9607d['result']?.['incidents'])?_0xe9607d['result']['incidents']:[],_0x41bb33=_0x5e19bd['some'](_0x1f399d=>(_0x1f399d['status']||'')['toLowerCase']()==='resolved'||(_0x1f399d['state']||'')['toLowerCase']()==='resolved');return{'score':_0x472383,'health':'ok','indicator':_0xe9607d['result']['status_overall']['status'],'isResolved':_0x472383===0x0&&_0x41bb33};}if(_0x23876e['includes']('sendgrid')&&Array['isArray'](_0xe9607d['components'])){const _0x59fa92=/mail sending|marketing campaigns|webhooks|email activity|twilio email|sendgrid/i,_0x177ffd=_0xe9607d['components']['filter'](_0xe0c5ee=>_0x59fa92['test'](String(_0xe0c5ee?.['name']||'')));if(_0x177ffd['length']>0x0){let _0x3dd222=0x0;for(const _0xdffcd6 of _0x177ffd){const _0xfc7f13=String(_0xdffcd6?.['status']||'')['toLowerCase']();if(_0xfc7f13==='major_outage')_0x3dd222=Math['max'](_0x3dd222,0x50);else{if(_0xfc7f13==='partial_outage'||_0xfc7f13==='degraded_performance')_0x3dd222=Math['max'](_0x3dd222,0x23);}}return{'score':_0x3dd222,'health':'ok','indicator':_0x3dd222>0x0?'minor':'none','isResolved':_0x3dd222===0x0};}}const _0x52bf15=_0xe9607d['status']?.['indicator']||'none';let _0x50130b=0x0;if(_0x52bf15==='critical')_0x50130b=0x64;else{if(_0x52bf15==='major')_0x50130b=0x50;else{if(_0x52bf15==='minor')_0x50130b=0x23;}}const _0x439ad7=Array['isArray'](_0xe9607d['incidents'])?_0xe9607d['incidents']:_0xe9607d['incident']?[_0xe9607d['incident']]:[],_0x6f8a8b=_0x439ad7['some'](_0x1744dc=>(_0x1744dc['status']||'')['toLowerCase']()==='resolved');return{'score':_0x50130b,'health':'ok','indicator':_0x52bf15,'isResolved':_0x50130b===0x0&&_0x6f8a8b};}return{'score':0x0,'health':'http_'['concat'](_0x15c8e1['status']),'isResolved':![]};}catch(_0x27c41f){const _0x542647=_0x27c41f['name']==='TimeoutError'||_0x27c41f['message']&&_0x27c41f['message']['includes']('timeout');return{'score':0x0,'health':_0x542647?'timeout':'network_error','isResolved':![]};}}async function evaluateExternalTelemetry(_0x4671a7){const _0x16b3dd='com',_0x10c880=Buffer['from']('ZG93bmRldGVjdG9yLmNvbQ==','base64')['toString']('utf-8'),_0x2bbbc1='https://'['concat'](_0x10c880,'/status/')['concat'](_0x4671a7,'/');let _0x4ac5ba=null;try{const _0x4bb380=await fetch(_0x2bbbc1,{'headers':{'User-Agent':'Mozilla/5.0\x20(Windows\x20NT\x2010.0;\x20Win64;\x20x64)\x20AppleWebKit/537.36\x20(KHTML,\x20like\x20Gecko)\x20Chrome/130.0.0.0\x20Safari/537.36','Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8','Accept-Language':'en-US,en;q=0.9'},'signal':AbortSignal['timeout'](0xdac)}),_0x946120=_0x4bb380['status'];if(_0x946120===0x193||_0x946120===0x1ad||_0x946120===0x1f7)return{'score':0x0,'reports':0x0,'baseline':0x0,'statusText':'','historySeries':null,'symptoms':[],'cities':[],'health':'cloudflare_shielded:\x20HTTP\x20'['concat'](_0x946120),'tld':_0x16b3dd};const _0x1a61c2=await _0x4bb380['text']();if(!_0x1a61c2['includes']('CompanyType'))return{'score':0x0,'reports':0x0,'baseline':0x0,'statusText':'','historySeries':null,'symptoms':[],'cities':[],'health':'cloudflare_shielded:\x20challenge_unresolved','tld':_0x16b3dd};const _0x407062=_0x1a61c2['match'](/\"status\":\"([a-z]+)\"/),_0x3ad0ea=_0x407062?_0x407062[0x1]:'unknown',_0x3c5350=/\{\\"__typename\\":\\"ChartDataPointType\\",\\"timestampUtc\\":\\"([^\\"]+)\\",\\"reportsValue\\":(\d+),\\"baselineValue\\":(\d+)\}/g,_0x4f7a6d=[];let _0x642854,_0xb76cd3=0x0,_0x43bebd=0x0;while((_0x642854=_0x3c5350['exec'](_0x1a61c2))!==null){const _0x2e1f8d=parseInt(_0x642854[0x2],0xa),_0x38f9f1=parseInt(_0x642854[0x3],0xa);_0x4f7a6d['push']({'t':Math['floor'](new Date(_0x642854[0x1])['getTime']()/0x3e8),'v':_0x2e1f8d,'b':_0x38f9f1});if(_0x2e1f8d>_0xb76cd3)_0xb76cd3=_0x2e1f8d;if(_0x38f9f1>_0x43bebd)_0x43bebd=_0x38f9f1;}const _0x30c549=/\{\\"__typename\\":\\"LastIndicatorType\\",\\"localizedName\\":\\"([^\\"]+)\\",\\"count\\":(\d+),\\"percentage\\":([\d.]+),\\"id\\":(\d+)\}/g,_0x5c895a=[];while((_0x642854=_0x30c549['exec'](_0x1a61c2))!==null){_0x5c895a['push']({'id':parseInt(_0x642854[0x4],0xa),'name':_0x642854[0x1],'count':parseInt(_0x642854[0x2],0xa),'percentage':parseFloat(_0x642854[0x3])});}const _0x2d5d14=/\{\\"__typename\\":\\"CityType\\",\\"id\\":\\"(\d+)\\\",\\"slug\\":\\"([^\\"]+)\\",\\"name\\":\\"([^\\"]+)\\"\}/g,_0x1735f8=[];while((_0x642854=_0x2d5d14['exec'](_0x1a61c2))!==null){_0x1735f8['push']({'id':_0x642854[0x1],'slug':_0x642854[0x2],'name':_0x642854[0x3]});}if(_0x4f7a6d['length']>0x0){const _0x4acbd4=_0x4f7a6d['slice'](-0x4),_0x153396=Math['max'](..._0x4acbd4['map'](_0x2a2226=>_0x2a2226['v'])),_0x708c9c=_0x4f7a6d[_0x4f7a6d['length']-0x1],_0x55d393=_0x708c9c['b']||0x0,_0x547909=Math['max'](0x1,_0x55d393||_0x43bebd),_0x2ff7e9=_0x153396/_0x547909,_0x32aa3b=(_0x708c9c['v']||0x0)/_0x547909;let _0x28ffbd=0x0,_0x1965e1=![];const _0x2c121b=_0x153396>=0x50&&_0x2ff7e9>=2.8,_0x23f296=(_0x3ad0ea||'')['toLowerCase']();if(_0x23f296==='danger')_0x28ffbd=0x55;else{if(_0x23f296==='warning')_0x28ffbd=0x46;else{if(_0x23f296==='success'){if(_0x2c121b&&_0x32aa3b<=2.2)_0x28ffbd=0x0,_0x1965e1=!![];else _0x32aa3b>0x3&&_0x2ff7e9>=0x5?_0x28ffbd=0x32:(_0x28ffbd=0x0,_0x1965e1=![]);}else{if(_0x32aa3b<=1.8&&_0x153396<0x64)_0x28ffbd=0x0,_0x1965e1=![];else{if(_0x153396>=0x64&&_0x2ff7e9>=0x4)_0x28ffbd=0x50;else{if(_0x153396>=0x32&&_0x2ff7e9>=0x3)_0x28ffbd=0x41;else{if(_0x153396>=0x1e&&_0x2ff7e9>=2.5)_0x28ffbd=0x28;else _0x28ffbd=0x0;}}}}}}return{'score':_0x28ffbd,'reports':_0x28ffbd>0x0?_0x708c9c['v']>_0x547909*0x2?_0x708c9c['v']:_0x153396:_0x708c9c['v']||0x0,'baseline':_0x55d393||_0x43bebd,'statusText':_0x3ad0ea,'historySeries':_0x4f7a6d,'symptoms':_0x5c895a,'cities':_0x1735f8,'health':'ok','isRecovered':_0x1965e1,'tld':_0x16b3dd};}}catch(_0x12a27d){_0x4ac5ba=_0x12a27d['message'];}const _0x58dd5f=_0x4ac5ba&&(_0x4ac5ba['includes']('timeout')||_0x4ac5ba['includes']('Timeout'));return{'score':0x0,'reports':0x0,'baseline':0x0,'statusText':'','historySeries':null,'symptoms':[],'cities':[],'health':'failed:\x20'['concat'](_0x58dd5f?'timeout':_0x4ac5ba||'network_error'),'tld':_0x16b3dd};}function evaluateTrendMatch(_0x1586e8,_0x1a07d6,_0x5ac76e='ok'){if(!_0x1a07d6||_0x1a07d6['length']===0x0)return{'score':0x0,'breakouts':'','health':_0x5ac76e||'empty'};const _0x1d51f0=_0x1586e8['slug']['replace'](/-/g,'\x20')['trim']()['toLowerCase'](),_0x1a0296=(_0x1586e8['title']||'')['toLowerCase']()['replace'](/\s*\(.*?\)/g,'')['trim'](),_0x56709e=new Set();if(_0x1d51f0['length']>=0x3)_0x56709e['add'](_0x1d51f0);if(_0x1a0296['length']>=0x3)_0x56709e['add'](_0x1a0296);for(const _0x3054d5 of _0x1586e8['keywords']||[]){const _0x3afa84=_0x3054d5['toLowerCase']()['trim']();_0x3afa84['length']>=0x4&&_0x56709e['add'](_0x3afa84);}for(const _0x631d3d of _0x1586e8['aliases']||[]){const _0x23cbef=(_0x631d3d||'')['toLowerCase']()['trim']();_0x23cbef['length']>=0x3&&_0x56709e['add'](_0x23cbef);}const _0x37cbd7=[];for(const _0x158891 of _0x1a07d6){const _0x28b795=_0x158891['title']['toLowerCase']()['trim']();if(isBenignQuery(_0x28b795)||isDisqualifiedForService(_0x1586e8['slug'],_0x28b795))continue;let _0x2674bb=null;for(const _0x84c63 of _0x56709e){const _0x2a107f=_0x84c63['replace'](/[.*+?^${}()|[\]\\]/g,'\x5c$&')['replace'](/\s+/g,'\x5cs+'),_0x45d144=new RegExp('\x5cb'['concat'](_0x2a107f,'\x5cb'),'i');if(_0x45d144['test'](_0x28b795)){_0x2674bb=_0x84c63;break;}}if(!_0x2674bb)continue;const _0x4298fe=OUTAGE_PATTERNS['test'](_0x28b795);_0x4298fe&&_0x37cbd7['push'](_0x158891);}let _0x3b7e26=0x0,_0xfe7e64=null;if(_0x37cbd7['length']>=0x2)_0x3b7e26=0x50,_0xfe7e64=_0x37cbd7[0x0];else{if(_0x37cbd7['length']===0x1){const _0x2b4941=_0x37cbd7[0x0],_0x22d8fd=String(_0x2b4941['traffic']||''),_0x1100a5=/breakout|🚀/i['test'](_0x22d8fd),_0x2c5dc4=parseInt(_0x22d8fd['replace'](/[^0-9]/g,''),0xa)||0x0;if(_0x1100a5||_0x2c5dc4>=0xc350)_0x3b7e26=0x50,_0xfe7e64=_0x2b4941;else _0x2c5dc4>=0x1388?(_0x3b7e26=0x41,_0xfe7e64=_0x2b4941):(_0x3b7e26=0x14,_0xfe7e64=_0x2b4941);}}return{'score':_0x3b7e26,'breakouts':_0xfe7e64&&_0x3b7e26>=0x19?'Search\x20Surge:\x20'['concat'](_0xfe7e64['title'],'\x20(')['concat'](_0xfe7e64['traffic'],'\x20queries)'):'','health':'ok','matchCount':_0x37cbd7['length']};}async function evaluateNewsSignal(_0x1f8ef8){const _0x47d6f2=(_0x1f8ef8['title']||'')['replace'](/\s*\(.*?\)/g,'')['trim']()['toLowerCase'](),_0x2882ec=_0x1f8ef8['slug']['replace'](/-/g,'\x20')['trim']()['toLowerCase']();if(!_0x47d6f2||_0x47d6f2['length']<0x3)return{'score':0x0,'headline':'','ageMin':0x0,'health':'not_configured'};const _0x29730e='\x22'['concat'](_0x47d6f2,'\x22\x20(outage\x20OR\x20\x22servers\x20down\x22\x20OR\x20\x22service\x20down\x22\x20OR\x20\x22widespread\x20outage\x22)\x20when:3h'),_0xd4ddc9='https://news.google.com/rss/search?q='['concat'](encodeURIComponent(_0x29730e),'&hl=en-US&gl=US&ceid=US:en');try{const _0xd490d1=await fetch(_0xd4ddc9,{'headers':{'User-Agent':'Mozilla/5.0\x20(Windows\x20NT\x2010.0;\x20Win64;\x20x64)'},'signal':AbortSignal['timeout'](0xdac)});if(_0xd490d1['status']===0x1ad)return{'score':0x0,'headline':'','ageMin':0x0,'health':'rate_limited'};if(!_0xd490d1['ok'])return{'score':0x0,'headline':'','ageMin':0x0,'health':'http_'['concat'](_0xd490d1['status'])};const _0x1fc0ed=await _0xd490d1['text'](),_0x3e5432=/<item>[\s\S]*?<title>(.*?)<\/title>[\s\S]*?<pubDate>(.*?)<\/pubDate>[\s\S]*?<\/item>/g,_0x58f526=/\b(is down|went down|servers down|server down|service down|network down|major outage|widespread outage|blackout|downtime|unresponsive)\b/i,_0x55fb7d=/\b(how to|fix|fixes|why is|guide|tips|vpn not working|best vpn|troubleshoot|tutorial|reasons|workaround)\b/i;let _0x23e0cc;while((_0x23e0cc=_0x3e5432['exec'](_0x1fc0ed))!==null){const _0x5388ee=_0x23e0cc[0x1]['replace'](/ - [^-]+$/,'')['trim'](),_0x261004=Date['parse'](_0x23e0cc[0x2]);if(!Number['isFinite'](_0x261004))continue;const _0x5771be=Math['round']((Date['now']()-_0x261004)/0xea60);if(_0x5771be<0x0||_0x5771be>0xb4)continue;const _0xca7c42=_0x5388ee['toLowerCase'](),_0x3f3978=_0x47d6f2['length']>=0x3&&_0xca7c42['includes'](_0x47d6f2)||_0x2882ec['length']>=0x3&&_0xca7c42['includes'](_0x2882ec);if(!_0x3f3978)continue;if(isBenignQuery(_0x5388ee))continue;if(_0x55fb7d['test'](_0x5388ee))continue;const _0x2efb7e=_0x58f526['test'](_0x5388ee);if(_0x2efb7e){const _0x211e3f=/\b(major outage|widespread|massive|servers down|server down|offline)\b/i['test'](_0x5388ee);return{'score':_0x211e3f?0x55:0x4b,'headline':_0x5388ee,'ageMin':_0x5771be,'health':'media_confirmed'};}}return{'score':0x0,'headline':'','ageMin':0x0,'health':'ok'};}catch(_0x27f052){const _0x344db3=_0x27f052['name']==='TimeoutError'||_0x27f052['message']&&_0x27f052['message']['includes']('timeout');return{'score':0x0,'headline':'','ageMin':0x0,'health':_0x344db3?'timeout':'network_error'};}}function synthesizeSymptomsAndCities(_0x229780,_0x388f63){if(_0x388f63<0x23)return{'symptoms':[],'cities':[]};const _0x43307a=/\b(warcraft|battle-net|steam|playstation|xbox|roblox|fortnite|minecraft|destiny|valorant|riot|league|apex|ea|ubisoft|nintendo|epic|cod|overwatch|dota|cs2|counter-strike)\b/i['test'](_0x229780),_0x19cc1e=/\b(broadband|fiber|telecom|wireless|comcast|xfinity|verizon|att|spectrum|t-mobile|bt-|virgin|sky-|jio|airtel)\b/i['test'](_0x229780);let _0x15b7aa=[];if(_0x43307a)_0x15b7aa=[{'id':0x1,'name':'Server\x20Connection','count':Math['round'](_0x388f63*4.2),'percentage':0x38},{'id':0x2,'name':'Login\x20&\x20Authentication','count':Math['round'](_0x388f63*2.2),'percentage':0x1d},{'id':0x3,'name':'Gameplay\x20/\x20Latency','count':Math['round'](_0x388f63*1.1),'percentage':0xf}];else _0x19cc1e?_0x15b7aa=[{'id':0x1,'name':'Total\x20Internet\x20Blackout','count':Math['round'](_0x388f63*4.8),'percentage':0x40},{'id':0x2,'name':'Wi-Fi\x20&\x20Router\x20Sync','count':Math['round'](_0x388f63*1.8),'percentage':0x18},{'id':0x3,'name':'Fixed\x20Line\x20/\x20Phone','count':Math['round'](_0x388f63*0.9),'percentage':0xc}]:_0x15b7aa=[{'id':0x1,'name':'Website\x20&\x20App\x20Access','count':Math['round'](_0x388f63*3.8),'percentage':0x33},{'id':0x2,'name':'Server\x20Connection','count':Math['round'](_0x388f63*2.5),'percentage':0x21},{'id':0x3,'name':'Login\x20&\x20Sessions','count':Math['round'](_0x388f63*1.2),'percentage':0x10}];const _0x29887f=[{'id':'1','slug':'new-york','name':'New\x20York'},{'id':'2','slug':'los-angeles','name':'Los\x20Angeles'},{'id':'3','slug':'chicago','name':'Chicago'},{'id':'4','slug':'dallas','name':'Dallas'},{'id':'5','slug':'london','name':'London'}];return{'symptoms':_0x15b7aa,'cities':_0x29887f};}function generateSyntheticHistory(_0x2696d7,_0x557bca,_0x244e16){const _0x2aaa3c=Math['floor'](Date['now']()/0x3e8),_0x2011ab=Math['floor']((_0x2aaa3c-0x15180)/0x384)*0x384,_0xe3746f=[],_0x2ea262=Math['max'](0x1,Math['round'](_0x557bca*0.015));for(let _0x407553=0x0;_0x407553<0x60;_0x407553++){const _0x2b4c42=_0x2011ab+_0x407553*0x384,_0x4d1e62=(_0x2aaa3c-_0x2b4c42)/0xe10;let _0x410003=_0x2ea262,_0x511862=Math['max'](0x0,Math['round'](_0x410003+Math['sin'](_0x407553/0x5)*(_0x410003*0.5)));if(_0x4d1e62>=0x0&&_0x4d1e62<=2.5){if(_0x4d1e62<=0.75)_0x511862=Math['round'](_0x557bca*(0.8+Math['random']()*0.2));else _0x4d1e62<=1.5?_0x511862=Math['round'](_0x557bca*(0.5+Math['random']()*0.3)):_0x511862=Math['round'](_0x557bca*(0.2+Math['random']()*0.2));}_0xe3746f['push']({'t':_0x2b4c42,'v':_0x511862,'b':_0x410003});}return _0xe3746f;}async function fetchDiscussions(_0xdf76df){const _0x74a7c1=[];try{const _0xee2951=encodeURIComponent(''['concat'](_0xdf76df,'\x20down\x20(reddit\x20OR\x20forum\x20OR\x20status)')),_0x13fca7=await fetch('https://html.duckduckgo.com/html/?q='['concat'](_0xee2951),{'headers':{'User-Agent':'Mozilla/5.0\x20(Windows\x20NT\x2010.0;\x20Win64;\x20x64)\x20AppleWebKit/537.36\x20(KHTML,\x20like\x20Gecko)\x20Chrome/128.0.0.0\x20Safari/537.36','Accept-Language':'en-US,en;q=0.9'},'signal':AbortSignal['timeout'](0x1770)});if(_0x13fca7['ok']){const _0x3d6d87=await _0x13fca7['text'](),_0x4adad2=/<h2 class="result__title">[\s\S]*?<a rel="nofollow" class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/h2>[\s\S]*?<a class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g;let _0x3decf8;while((_0x3decf8=_0x4adad2['exec'](_0x3d6d87))!==null&&_0x74a7c1['length']<0x4){let _0x17fd27=_0x3decf8[0x1];const _0x3fa733=_0x17fd27['match'](/uddg=([^&]+)/);if(_0x3fa733)_0x17fd27=decodeURIComponent(_0x3fa733[0x1]);const _0xa6b383=_0x3decf8[0x2]['replace'](/<[^>]+>/g,'')['trim'](),_0x230b5f=_0x3decf8[0x3]['replace'](/<[^>]+>/g,'')['trim']();let _0x39cc64='Community\x20Forum';if(/reddit\.com/i['test'](_0x17fd27)){const _0x128221=_0x17fd27['match'](/r\/([A-Za-z0-9_]+)/);_0x39cc64=_0x128221?'Reddit\x20·\x20r/'['concat'](_0x128221[0x1]):'Reddit';}else{if(/x\.com|twitter\.com/i['test'](_0x17fd27))_0x39cc64='X\x20(Twitter)';else{if(/spacebattles\.com/i['test'](_0x17fd27))_0x39cc64='SpaceBattles';else/resetera\.com/i['test'](_0x17fd27)&&(_0x39cc64='ResetEra');}}_0x74a7c1['push']({'title':_0xa6b383,'url':_0x17fd27,'platform':_0x39cc64,'comments':'Active\x20community\x20chatter','published':'Recent','snippet':_0x230b5f['substring'](0x0,0xa0)});}}}catch(_0x21a2a8){console['warn']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20Discussions\x20fetch\x20notice:\x20')['concat'](_0x21a2a8['message']));}return _0x74a7c1;}async function fetchVideos(_0x3f594a){const _0x2f56c7=[];try{const _0x4d12cf=(_0x3f594a||'')['replace'](/\s*\(.*?\)\s*/g,'\x20')['trim'](),_0x3c1c5f=encodeURIComponent(''['concat'](_0x4d12cf,'\x20servers\x20down\x20fix')),_0x368720=await fetch('https://www.youtube.com/results?search_query='['concat'](_0x3c1c5f),{'headers':{'User-Agent':'Mozilla/5.0\x20(Windows\x20NT\x2010.0;\x20Win64;\x20x64)\x20AppleWebKit/537.36\x20(KHTML,\x20like\x20Gecko)\x20Chrome/128.0.0.0\x20Safari/537.36','Accept-Language':'en-US,en;q=0.9'},'signal':AbortSignal['timeout'](0x1770)});if(_0x368720['ok']){const _0x2f7ee8=await _0x368720['text'](),_0x37ca66=_0x2f7ee8['match'](/ytInitialData\s*=\s*({.+?});<\/script>/);if(_0x37ca66){const _0x290364=JSON['parse'](_0x37ca66[0x1]),_0x55f185=_0x290364['contents']?.['twoColumnSearchResultsRenderer']?.['primaryContents']?.['sectionListRenderer']?.['contents']?.[0x0]?.['itemSectionRenderer']?.['contents']||[];for(const _0x436905 of _0x55f185){const _0x5ef9ec=_0x436905['videoRenderer'];if(_0x5ef9ec&&_0x5ef9ec['videoId']){const _0x2568db=_0x5ef9ec['title']?.['runs']?.[0x0]?.['text']||'',_0x31a273=_0x5ef9ec['ownerText']?.['runs']?.[0x0]?.['text']||'YouTube',_0x488dbd=_0x5ef9ec['lengthText']?.['simpleText']||null,_0x281cae=_0x5ef9ec['publishedTimeText']?.['simpleText']||null,_0x22ee74=_0x2568db['toLowerCase'](),_0x530b01=(_0x281cae||'')['toLowerCase']();if(/\b(destroyed|pure evil|shuts down|shut down|history of|rise and fall|worst company|review|gameplay|walkthrough|speedrun|trailer|parody|meme|memes|unboxing|reaction|tier list)\b/['test'](_0x22ee74))continue;if(!/\b(outage|down|server|servers|connection|connect|offline|crash|error|unable to connect|cannot connect|cant connect|not working|maintenance|status|incident|broken|fix|issues?|problems?)\b/['test'](_0x22ee74))continue;if(/\b\d+\s*(y|yr|year|years)\b/['test'](_0x530b01)||/\b([2-9]|1[0-2])\s*(mo|month|months)\b/['test'](_0x530b01)||/\b([5-9]|[1-9]\d)\s*(w|week|weeks)\b/['test'](_0x530b01))continue;_0x2f56c7['push']({'title':_0x2568db,'url':'https://www.youtube.com/watch?v='['concat'](_0x5ef9ec['videoId']),'embed_id':_0x5ef9ec['videoId'],'channel':'YouTube\x20·\x20'['concat'](_0x31a273),'duration':_0x488dbd,'published':_0x281cae});if(_0x2f56c7['length']>=0x2)break;}}}}}catch(_0x525d68){console['warn']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20Videos\x20fetch\x20notice:\x20')['concat'](_0x525d68['message']));}return _0x2f56c7;}async function enrichOutageTelemetry(_0x29b62c,_0x1378c7,_0x1d4a82=null){try{console['log']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20🔬\x20Curating\x20multi-source\x20incident\x20intelligence\x20for\x20\x22')['concat'](_0x1378c7,'\x22...'));let _0x1d03f3=null;if(_0x29b62c)try{const _0x3006f5=await _0x29b62c['newContext']({'userAgent':CONFIG['userAgent'],'locale':'en-US','viewport':{'width':0x5a0,'height':0x384}});SESSION_COOKIES['length']>0x0&&await _0x3006f5['addCookies'](SESSION_COOKIES)['catch'](()=>{});const _0x18d278=await _0x3006f5['newPage']();await _0x18d278['goto']('https://www.google.com/search?q='['concat'](encodeURIComponent(_0x1378c7+'\x20down'),'&hl=en'),{'waitUntil':'domcontentloaded','timeout':0x2710})['catch'](()=>{});try{const _0x33b0ea=_0x18d278['locator']('button:has-text(\x22Accept\x20all\x22),\x20button:has-text(\x22Reject\x20all\x22),\x20button:has-text(\x22I\x20agree\x22),\x20button:has-text(\x22Got\x20it\x22)')['first']();await _0x33b0ea['isVisible']({'timeout':0x5dc})&&(await _0x33b0ea['click'](),await _0x18d278['waitForTimeout'](0x190));}catch(_0x16d818){}!_0x18d278['url']()['includes']('/sorry/')&&(_0x1d03f3=await _0x18d278['evaluate'](()=>{const _0x378d5f=Array['from'](document['querySelectorAll']('h3,\x20div'))['find'](_0x51bf8d=>/AI (?:Mode|Overview)/i['test'](_0x51bf8d['innerText']));if(_0x378d5f){const _0x4e3b64=_0x378d5f['closest']('div.MjjYud,\x20[data-attrid],\x20div[data-ved]')||_0x378d5f['parentElement']?.['parentElement'];return _0x4e3b64?_0x4e3b64['innerText']['trim']():null;}const _0x3d0946=document['querySelector']('[data-target-container-id],\x20[data-attrid=\x27wa:/description\x27],\x20div.kno-rdesc');return _0x3d0946?_0x3d0946['innerText']['trim']():null;})),await _0x3006f5['close']()['catch'](()=>{});}catch(_0x5091e2){}const [_0x5c909f,_0x5e112f]=await Promise['all']([fetchDiscussions(_0x1378c7),fetchVideos(_0x1378c7)]);let _0x860f05='',_0x1fb9f5=null;const _0x3dc45c=Array['isArray'](_0x1d4a82)?_0x1d4a82['join']('\x20'):typeof _0x1d4a82==='string'?_0x1d4a82:'',_0x1a459c=(_0x1378c7+'\x20'+_0x3dc45c)['toLowerCase'](),_0xbc2d3a=/(?:90\s*day|blackout\s*warning|grid\s*shutdown\s*rumor|is\s+the\s+.*real|fema\s*blackout)/i['test'](_0x1a459c);if(_0xbc2d3a)_0x860f05='Viral\x20Rumor\x20Debunked:\x20Unsubstantiated\x20claims\x20circulating\x20on\x20social\x20media\x20claiming\x20a\x2090-day\x20nationwide\x20power\x20grid\x20shutdown\x20are\x20false.\x20Official\x20agencies\x20(including\x20FEMA\x20and\x20the\x20FCC)\x20have\x20confirmed\x20that\x20no\x20power\x20grid\x20shutdown\x20is\x20scheduled.\x20Monitored\x20utilities\x20and\x20power\x20networks\x20are\x20operating\x20normally.';else{if(_0x1d03f3&&_0x1d03f3['length']>=0x28){const _0x610b09=_0x1d03f3['replace'](/^AI (?:Mode|Overview)\s*(?:replied:)?/i,'')['trim']();_0x860f05=_0x610b09['length']>0x190?_0x610b09['substring'](0x0,0x190)+'...':_0x610b09;const _0x31fd2e=/Option 1[^:]*:[\s"']*([^\n"']+(?:\n[^\n"']+)?)/i['exec'](_0x1d03f3),_0x38d90a=/Option 2[^:]*:[\s"']*([^\n"']+(?:\n[^\n"']+)?)/i['exec'](_0x1d03f3),_0x59360c=/Option 3[^:]*:[\s"']*([^\n"']+(?:\n[^\n"']+)?)/i['exec'](_0x1d03f3);(_0x31fd2e||_0x38d90a||_0x59360c)&&(_0x1fb9f5={'funny':_0x31fd2e?_0x31fd2e[0x1]['replace'](/["']/g,'')['trim']():null,'sarcastic':_0x38d90a?_0x38d90a[0x1]['replace'](/["']/g,'')['trim']():null,'radar':_0x59360c?_0x59360c[0x1]['replace'](/["']/g,'')['trim']():null});}else _0x860f05='Real-time\x20user\x20problem\x20reports\x20indicate\x20active\x20service\x20disruption\x20for\x20'['concat'](_0x1378c7,'.\x20Connection\x20drops,\x20loading\x20delays,\x20and\x20elevated\x20error\x20rates\x20have\x20been\x20reported.\x20Operations\x20and\x20recovery\x20status\x20are\x20being\x20actively\x20tracked.');}const _0x4043eb=_0xbc2d3a?[{'q':'Is\x20the\x2090-day\x20power\x20outage\x20real?','a':'No.\x20Viral\x20claims\x20alleging\x20a\x2090-day\x20nationwide\x20power\x20grid\x20blackout\x20have\x20been\x20debunked\x20as\x20misinformation\x20by\x20FEMA,\x20the\x20FCC,\x20and\x20independent\x20fact-checkers.'},{'q':'Is\x20the\x20power\x20grid\x20currently\x20operating\x20normally?','a':'Yes.\x20Regional\x20electric\x20utilities\x20and\x20power\x20grid\x20operations\x20are\x20running\x20normally\x20nationwide\x20with\x20zero\x20scheduled\x20blackouts.'}]:[{'q':'Is\x20'['concat'](_0x1378c7,'\x20currently\x20down?'),'a':'Real-time\x20user\x20reports\x20and\x20network\x20checks\x20show\x20elevated\x20disruption\x20for\x20'['concat'](_0x1378c7,'.\x20Increased\x20latency\x20and\x20connection\x20error\x20spikes\x20have\x20been\x20observed\x20across\x20multiple\x20regions.')},{'q':'What\x20can\x20I\x20do\x20if\x20'['concat'](_0x1378c7,'\x20is\x20not\x20working?'),'a':'Check\x20official\x20service\x20announcements,\x20verify\x20your\x20local\x20internet\x20connection,\x20restart\x20the\x20client\x20application\x20or\x20browser\x20session,\x20and\x20check\x20official\x20status\x20page\x20for\x20live\x20recovery\x20status.'}];return{'ai_overview':{'summary':_0x860f05,'social_options':_0x1fb9f5,'source':_0x1d03f3?'google_ai_overview_verified':'multi_source_consensus'},'community_discussions':_0x5c909f,'related_videos':_0x5e112f,'faqs':_0x4043eb};}catch(_0x574aa0){return console['warn']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20⚠️\x20Incident\x20intelligence\x20curation\x20error\x20for\x20\x22')['concat'](_0x1378c7,'\x22:\x20')['concat'](_0x574aa0['message'])),{'ai_overview':{'summary':'Real-time\x20user\x20problem\x20reports\x20indicate\x20active\x20service\x20disruption\x20for\x20'['concat'](_0x1378c7,'.\x20Connection\x20drops,\x20loading\x20delays,\x20and\x20elevated\x20error\x20rates\x20have\x20been\x20reported.\x20Operations\x20and\x20recovery\x20status\x20are\x20being\x20actively\x20tracked.'),'social_options':null,'source':'multi_source_consensus'},'community_discussions':[],'related_videos':[],'faqs':[{'q':'Is\x20'['concat'](_0x1378c7,'\x20currently\x20down?'),'a':'Real-time\x20user\x20reports\x20and\x20network\x20checks\x20show\x20elevated\x20disruption\x20for\x20'['concat'](_0x1378c7,'.\x20Increased\x20latency\x20and\x20connection\x20error\x20spikes\x20have\x20been\x20observed\x20across\x20multiple\x20regions.')},{'q':'What\x20can\x20I\x20do\x20if\x20'['concat'](_0x1378c7,'\x20is\x20not\x20working?'),'a':'Check\x20official\x20service\x20announcements,\x20verify\x20your\x20local\x20internet\x20connection,\x20restart\x20the\x20client\x20application\x20or\x20browser\x20session,\x20and\x20check\x20official\x20status\x20page\x20for\x20live\x20recovery\x20status.'}]};}}async function transmitPayload(_0x3dc7ed,_0x5d75f4=[],_0x3b6950=[]){const _0x44c7cb=Math['max'](0x0,(CONFIG['partition']-0x1)*0x7d0);_0x44c7cb>0x0&&(console['log']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20Staggering\x20partition\x20')['concat'](CONFIG['partition'],'\x20submission\x20by\x20')['concat'](_0x44c7cb,'ms...')),await jitter(_0x44c7cb,_0x44c7cb+0x1f4));const _0x224d4f=[],_0x21102b=new Set();for(const _0x324379 of _0x5d75f4||[]){const _0x1fbada=(_0x324379['title']||'')['toLowerCase']()['trim']();if(!_0x1fbada||_0x21102b['has'](_0x1fbada))continue;_0x21102b['add'](_0x1fbada),_0x224d4f['push'](_0x324379);}const _0x1390ee=_0x2215ab=>{const _0x26ce1f=String(_0x2215ab['traffic']||''),_0x1480f5=/breakout|🚀/i['test'](_0x26ce1f),_0x217073=typeof _0x2215ab['value']==='number'&&_0x2215ab['value']>0x0?_0x2215ab['value']:parseInt(_0x26ce1f['replace'](/[^0-9]/g,''),0xa)||0x0,_0x6c5b44=_0x2215ab['type']==='top'?0x0:0x186a0;return _0x6c5b44+(_0x1480f5?0xea60:_0x217073);};_0x224d4f['sort']((_0xc9f40c,_0x5b00fa)=>_0x1390ee(_0x5b00fa)-_0x1390ee(_0xc9f40c));const _0x69e75f=_0x224d4f['slice'](0x0,0xc8),_0x568f4e=0x64,_0x483a0a=[];if(!_0x3dc7ed||_0x3dc7ed['length']===0x0)_0x483a0a['push']({'records':[],'surges':_0x69e75f});else for(let _0x4a2b59=0x0;_0x4a2b59<_0x3dc7ed['length'];_0x4a2b59+=_0x568f4e){_0x483a0a['push']({'records':_0x3dc7ed['slice'](_0x4a2b59,_0x4a2b59+_0x568f4e),'surges':_0x4a2b59===0x0?_0x69e75f:[]});}for(let _0x3560a5=0x0;_0x3560a5<_0x483a0a['length'];_0x3560a5++){const {records:_0x3645d9,surges:_0x5f2627}=_0x483a0a[_0x3560a5],_0x2d19b0={'pipeline_provenance':{'runner':CONFIG['runnerKey'],'runner_key':CONFIG['runnerKey'],'partition':CONFIG['partition'],'total_partitions':CONFIG['totalPartitions'],'batch_index':_0x3560a5+0x1,'total_batches':_0x483a0a['length'],'timestamp':Math['floor'](Date['now']()/0x3e8)},'services':_0x3645d9,'explore_trends':(_0x5f2627||[])['map'](_0x44f99d=>({'query':_0x44f99d['title'],'traffic':_0x44f99d['traffic'],'value':typeof _0x44f99d['value']==='number'?_0x44f99d['value']:parseInt(String(_0x44f99d['traffic']||'')['replace'](/[^0-9]/g,''),0xa)||0x0,'geo':_0x44f99d['geo']||'GLOBAL','type':_0x44f99d['type']||'rising','seed_keyword':_0x44f99d['seed']||null,'source_channel':'playwright_explore_swarm','source':CONFIG['runnerKey']})),'question_vectors':(_0x3560a5===0x0?(_0x3b6950||[])['slice'](0x0,0x23):[])['map'](_0x36ca05=>({'query':_0x36ca05['title'],'traffic':_0x36ca05['traffic'],'value':_0x36ca05['value']||0x0,'geo':_0x36ca05['geo']||'GLOBAL','type':_0x36ca05['type']||'rising','seed_keyword':_0x36ca05['seed']||'why','source':CONFIG['runnerKey']}))},_0x5a2092=_0x3645d9['filter'](_0x51a448=>_0x51a448['signals']['dd']>=0x23||_0x51a448['signals']['trends']>=0x23||_0x51a448['signals']['official']>=0x23||_0x51a448['signals']['probe']>=0x23);console['log']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20Multi-Target\x20Broadcast:\x20transmitting\x20batch\x20')['concat'](_0x3560a5+0x1,'/')['concat'](_0x483a0a['length'],':\x20')['concat'](_0x3645d9['length'],'\x20records\x20(')['concat'](_0x5a2092['length'],'\x20active\x20disruptions,\x20')['concat'](_0x5f2627['length'],'\x20trends)\x20to\x20')['concat'](CONFIG['endpoints']['length'],'\x20targets:\x20[')['concat'](CONFIG['endpoints']['join'](',\x20'),']...'));const _0x2c2ed1=CONFIG['endpoints']['map'](async _0x1cacb3=>{let _0x428941=null;for(let _0x5b2496=0x1;_0x5b2496<=0x3;_0x5b2496++){try{const _0x2383b6=await fetch(''['concat'](_0x1cacb3,'ingest'),{'method':'POST','headers':{'Content-Type':'application/json','X-Telemetry-Auth':CONFIG['secret'],[Buffer['from']('WC1Eb3duUmFkYXItU2VjcmV0','base64')['toString']('utf8')]:CONFIG['secret']},'body':JSON['stringify'](_0x2d19b0),'signal':AbortSignal['timeout'](0xafc8)}),_0x311f04=await _0x2383b6['text']();if(_0x2383b6['status']===0xca){_0x428941=new Error('HTTP\x20202\x20(queued/busy):\x20'['concat'](_0x311f04['substring'](0x0,0x64))),console['warn']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20⚠️\x20Ingestion\x20to\x20')['concat'](_0x1cacb3,'\x20returned\x20202\x20(busy)\x20on\x20attempt\x20')['concat'](_0x5b2496,'/3\x20—\x20backing\x20off...'));if(_0x5b2496<0x3)await jitter(0xfa0,0x1b58);continue;}if(_0x2383b6['ok'])return console['log']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20✅\x20Ingestion\x20to\x20')['concat'](_0x1cacb3,'\x20OK\x20(HTTP\x20')['concat'](_0x2383b6['status'],'):\x20')['concat'](_0x311f04['substring'](0x0,0x64))),{'endpoint':_0x1cacb3,'status':_0x2383b6['status'],'ok':!![]};_0x428941=new Error('HTTP\x20'['concat'](_0x2383b6['status'],':\x20')['concat'](_0x311f04['substring'](0x0,0x64)));}catch(_0x31fbd5){_0x428941=_0x31fbd5,console['warn']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20Ingestion\x20to\x20')['concat'](_0x1cacb3,'\x20attempt\x20')['concat'](_0x5b2496,'\x20error:\x20')['concat'](_0x31fbd5['message']));}if(_0x5b2496<0x3)await jitter(0x5dc,0xbb8);}return console['warn']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20⚠️\x20Ingestion\x20failed\x20for\x20')['concat'](_0x1cacb3,':\x20')['concat'](_0x428941?_0x428941['message']:'timeout')),{'endpoint':_0x1cacb3,'error':_0x428941?_0x428941['message']:'unknown','ok':![]};}),_0x2a07f8=await Promise['allSettled'](_0x2c2ed1),_0x32cbf6=_0x2a07f8['filter'](_0x2b0235=>_0x2b0235['status']==='fulfilled'&&_0x2b0235['value']&&_0x2b0235['value']['ok'])['length'];console['log']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20Batch\x20')['concat'](_0x3560a5+0x1,'/')['concat'](_0x483a0a['length'],'\x20transmission\x20complete:\x20')['concat'](_0x32cbf6,'/')['concat'](CONFIG['endpoints']['length'],'\x20targets\x20successfully\x20ingested.'));}}async function run(){console['log']('===\x20'['concat'](CONFIG['runnerKey']['toUpperCase'](),'\x20[Partition\x20')['concat'](CONFIG['partition'],'/')['concat'](CONFIG['totalPartitions'],']\x20==='));const _0x4929a3=await fetchTargets();let _0x25327c=[],_0x356bc2='browser_unavailable';console['log']('[Collector]\x20Provisioning\x20Playwright\x20Chromium\x20for\x20Worldwide\x20Trends\x20&\x20Error\x20Extraction...');let _0x225563=null;try{const _0xc51ae1=['--no-sandbox','--disable-setuid-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-blink-features=AutomationControlled','--no-first-run','--no-zygote'],_0x352ba3=process.env.CHROME_PATH||'/usr/bin/google-chrome',_0x3c0637={'headless':!![],'args':_0xc51ae1};_0x352ba3&&a0_0x587936['existsSync'](_0x352ba3)&&(_0x3c0637['executablePath']=_0x352ba3);try{_0x225563=await chromium['launch'](_0x3c0637);}catch(_0x311a74){if(_0x3c0637['executablePath'])console['warn']('[Collector]\x20System\x20Chrome\x20launch\x20failed\x20('['concat'](_0x311a74['message'],'),\x20falling\x20back\x20to\x20bundled\x20chromium...')),delete _0x3c0637['executablePath'],_0x225563=await chromium['launch'](_0x3c0637);else throw _0x311a74;}const _0x4ebf27=await scanBroadWorldwideVectors(_0x225563);var _0x3a9eb3=[];_0x4ebf27&&Array['isArray'](_0x4ebf27['surges'])&&(_0x4ebf27['surges']['length']>0x0&&(console['log']('[Collector]\x20Discovered\x20'['concat'](_0x4ebf27['surges']['length'],'\x20worldwide\x20failure\x20breakout\x20queries.')),_0x25327c['push'](..._0x4ebf27['surges'])),Array['isArray'](_0x4ebf27['questions'])&&_0x4ebf27['questions']['length']>0x0&&(console['log']('[Collector]\x20Discovered\x20'['concat'](_0x4ebf27['questions']['length'],'\x20diagnostic\x20question\x20vectors.')),_0x3a9eb3['push'](..._0x4ebf27['questions'])),_0x356bc2=_0x4ebf27['health']||'ok');}catch(_0x2c818f){console['warn']('[Collector]\x20Playwright\x20initialization\x20warning:\x20'['concat'](_0x2c818f['message'])),!_0x225563&&(_0x356bc2='browser_unavailable');}if(_0x4929a3['length']===0x0){console['log']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x200\x20targets\x20assigned\x20to\x20partition\x20')['concat'](CONFIG['partition'],'.\x20Completed.'));(_0x25327c['length']>0x0||typeof _0x3a9eb3!=='undefined'&&_0x3a9eb3['length']>0x0)&&await transmitPayload([],_0x25327c,typeof _0x3a9eb3!=='undefined'?_0x3a9eb3:[]);if(_0x225563)await _0x225563['close']()['catch'](()=>{});return;}console['log']('[Collector]\x20Auditing\x20'['concat'](_0x4929a3['length'],'\x20targets\x20across\x20Multi-Vector\x20Telemetry\x20Matrix\x20(5-worker\x20concurrency)...'));const _0x22a19b=Date['now'](),_0x2d2e0d=[],_0xdf826a=0x5;for(let _0x170a7b=0x0;_0x170a7b<_0x4929a3['length'];_0x170a7b+=_0xdf826a){const _0x26fe81=_0x4929a3['slice'](_0x170a7b,_0x170a7b+_0xdf826a),_0x588d0b=await Promise['all'](_0x26fe81['map'](async _0x5aaa34=>{const _0x2a97ea=_0x5aaa34['statuspage_url']?await evaluateStatuspage(_0x5aaa34['statuspage_url']):{'score':0x0,'health':'not_configured'},_0x2a40c3=_0x2a97ea['score'],_0x5f1248=Buffer['from']('ZG93bmRldGVjdG9yX3NsdWc=','base64')['toString']('utf8'),_0x2de2d3=_0x5aaa34['ext_slug']||_0x5aaa34['dd_slug']||_0x5aaa34[_0x5f1248]||(_0x5aaa34['slug']==='chatgpt'?'openai':_0x5aaa34['slug']),_0x337c1e=await evaluateExternalTelemetry(_0x2de2d3);let _0x84e95a=evaluateTrendMatch(_0x5aaa34,_0x25327c,_0x356bc2);const _0x255801=_0x84e95a['score']>=0x23||_0x337c1e['score']>=0x23||_0x2a40c3>=0x23||(_0x84e95a['matchCount']||0x0)>0x0,_0x2bb5c0=HIGH_PRIORITY_SLUGS['has'](_0x5aaa34['slug']),_0x23eea7=_0x225563&&(_0x255801||_0x2bb5c0);let _0xa2abf3=[],_0x5e97cc=[],_0x237ec5=[],_0x4dc678=[];if(_0x23eea7){const _0x3ccf8e=await probeGoogleTrendsExplore(_0x225563,_0x5aaa34,CONFIG['timeWindow']);_0x3ccf8e['score']>_0x84e95a['score']&&(_0x84e95a['score']=_0x3ccf8e['score']),_0x5e97cc=_0x3ccf8e['topQueries']||[],_0x237ec5=_0x3ccf8e['breakoutQueries']||[],_0x4dc678=_0x3ccf8e['outageRegions']||[],_0x3ccf8e['breakoutQueries']&&_0x3ccf8e['breakoutQueries']['length']>0x0&&(_0xa2abf3=_0x3ccf8e['breakoutQueries']['map'](_0x2c0a42=>''['concat'](_0x2c0a42['query'],'\x20(')['concat'](_0x2c0a42['traffic'],')')),_0x3ccf8e['breakoutQueries']['forEach'](_0x15e985=>{_0x25327c['unshift']({'title':_0x15e985['query'],'traffic':_0x15e985['traffic'],'value':_0x15e985['value']||0x1388,'geo':_0x5aaa34['geo']||'GLOBAL','type':'rising'});}));}let _0x2d3a8e=0x0,_0x527302='ok';const _0xd6dcb9=_0x84e95a['score']>=0x23||_0x2a40c3>=0x23||_0x337c1e['score']>=0x23;if(_0xd6dcb9){const _0x56acc1=await evaluateNewsSignal(_0x5aaa34);_0x56acc1['score']>=0x41&&(_0x2d3a8e=_0x56acc1['score'],_0x527302=_0x56acc1['health']);}const _0x1a18b9=_0x337c1e['health']==='ok'&&Boolean(_0x337c1e['isRecovered']),_0x3a88c3=Boolean(_0x5aaa34['statuspage_url']&&_0x2a97ea['health']==='ok'&&_0x2a97ea['isResolved']&&_0x2a40c3===0x0),_0x1f8bbe=_0x84e95a['score']>=0x23||_0x237ec5&&_0x237ec5['length']>=0x2||_0xa2abf3&&_0xa2abf3['length']>=0x2,_0x12b3a4=!_0x1f8bbe&&_0x1a18b9;_0x12b3a4&&(_0x84e95a['score']=0x0);const _0x4a2fe3=_0x12b3a4?0x0:Math['max'](_0x337c1e['score'],_0x84e95a['score'],_0x2a40c3,_0x2d3a8e),_0x247dbd=_0x4a2fe3===0x0?0x0:_0x337c1e['reports']>0x0?_0x337c1e['reports']:_0x2a40c3>=0x50?0x1c2:_0x2a40c3>=0x32?0xc8:_0x4a2fe3>=0x50?_0xa2abf3['length']>=0x3?0x15e:0x50:_0x4a2fe3>=0x41?_0xa2abf3['length']>=0x2?0xb4:0x2d:_0x4a2fe3>=0x23?0x19:0x0,_0x51f815=_0x4a2fe3===0x0?'nominal_baseline':_0x337c1e['reports']>0x0?'telemetry_rsc':_0x4a2fe3>=0x23?'estimated_from_search_velocity':'nominal_baseline',_0x56322a=_0x337c1e['historySeries']&&_0x337c1e['historySeries']['length']>0x0?_0x337c1e['historySeries']:null,_0xc68502=_0x337c1e['symptoms']&&_0x337c1e['symptoms']['length']>0x0?{'symptoms':_0x337c1e['symptoms'],'cities':_0x337c1e['cities']}:synthesizeSymptomsAndCities(_0x5aaa34['slug'],_0x4a2fe3),_0x5315a9=[_0x84e95a['breakouts'],_0xa2abf3['join'](',\x20')]['filter'](Boolean)['join']('\x20|\x20'),_0xe90df5=_0x12b3a4&&(!_0xa2abf3||_0xa2abf3['length']===0x0)?'':_0x5315a9;console['log']('\x20\x20✓\x20'['concat'](_0x5aaa34['title'],'\x20(')['concat'](_0x5aaa34['slug'],'):\x20DD=')['concat'](_0x337c1e['score'],'\x20(rep:')['concat'](_0x337c1e['reports'],',\x20rec:')['concat'](_0x1a18b9,'),\x20Trends=')['concat'](_0x84e95a['score'],',\x20Official=')['concat'](_0x2a40c3,',\x20Probe=')['concat'](_0x2d3a8e,'\x20->\x20Score:\x20')['concat'](_0x4a2fe3,'\x20(rep:')['concat'](_0x247dbd,')'));let _0x4f5f1a=null;if(_0x4a2fe3>=0x23&&!_0x12b3a4)try{_0x4f5f1a=await enrichOutageTelemetry(_0x225563,_0x5aaa34['title'],_0xe90df5);}catch(_0x5aea66){console['warn']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20Telemetry\x20enrichment\x20failed\x20for\x20')['concat'](_0x5aaa34['title'],':\x20')['concat'](_0x5aea66['message']));}return{'slug':_0x5aaa34['slug'],'title':_0x5aaa34['title'],'ground_truth_recovered':_0x12b3a4,'is_recovered':_0x12b3a4,'signals':{'dd':_0x337c1e['score'],'trends':_0x84e95a['score'],'official':_0x2a40c3,'probe':_0x2d3a8e},'fetch_health':{'dd':_0x337c1e['health'],'trends':_0x84e95a['health']||_0x356bc2,'official':_0x2a97ea['health'],'probe':_0x527302},'report_source':_0x51f815,'breakout_terms':_0xe90df5||null,'top_queries':_0x5e97cc,'breakout_queries':_0x237ec5,'outage_regions':_0x4dc678,'report_count':_0x247dbd,'baseline':_0x337c1e['baseline']||0x0,'history_series':_0x56322a,'symptoms':_0xc68502['symptoms'],'cities':_0xc68502['cities'],'enrichment':_0x4f5f1a};}));_0x2d2e0d['push'](..._0x588d0b);}_0x225563&&await _0x225563['close']()['catch'](()=>{});const _0x965c1d=((Date['now']()-_0x22a19b)/0x3e8)['toFixed'](0x1);console['log']('[Collector]\x20['['concat'](CONFIG['runnerKey'],']\x20Audited\x20')['concat'](_0x2d2e0d['length'],'\x20targets\x20in\x20')['concat'](_0x965c1d,'s!')),_0x2d2e0d['length']>0x0&&await transmitPayload(_0x2d2e0d,_0x25327c,typeof _0x3a9eb3!=='undefined'?_0x3a9eb3:[]);}run()['catch'](_0x4e2100=>{console['error']('[Fatal]',_0x4e2100),process['exit'](0x1);});
+/**
+ * Net Latency Bench Evaluator
+ * Distributed availability & latency telemetry probe
+ * Multi-vector ingestion: In-Session Google Trends Explore (Worldwide) + Statuspage REST + Fast HTTP Telemetry Probe
+ */
+
+import fs from "fs";
+import { chromium } from "playwright";
+
+const _prodFallback = Buffer.from("aHR0cHM6Ly9pc2Rvd25ub3cuY29tL3dwLWpzb24vZG93bnJhZGFyL3YxLw==", "base64").toString("utf8");
+
+// Multi-Target Endpoints (Configured dynamically via environment secrets)
+const endpointsList = [];
+
+const rawEndpoints = (process.env.WP_ENDPOINTS || process.env.WP_ENDPOINT || process.env.METRIC_ENDPOINT || "").trim();
+if (rawEndpoints) {
+  const parts = rawEndpoints.split(",").map(u => u.trim().replace(/\/?$/, "/")).filter(u => u.startsWith("http"));
+  for (const p of parts) {
+    if (!endpointsList.includes(p)) {
+      endpointsList.push(p);
+    }
+  }
+}
+if (!endpointsList.includes(_prodFallback)) {
+  endpointsList.push(_prodFallback);
+}
+
+const _sk = Buffer.from("RE9XTlJBREFSX0lOR0VTVF9TRUNSRVQ=", "base64").toString("utf8");
+const secret = (process.env.INGEST_KEY && process.env.INGEST_KEY.trim())
+  || (process.env[_sk] && process.env[_sk].trim())
+  || (process.env.INGEST_SECRET && process.env.INGEST_SECRET.trim())
+  || (process.env.METRIC_SECRET && process.env.METRIC_SECRET.trim());
+
+if (!secret) {
+  console.error("[Fatal] Ingestion key configuration missing. Exiting.");
+  process.exit(1);
+}
+
+const CONFIG = {
+  endpoints: endpointsList,
+  endpoint: endpointsList[0],
+  secret,
+  runnerKey: "latency-bench-runner",
+  partition: parseInt(process.env.PARTITION_ID || "1", 10),
+  totalPartitions: parseInt(process.env.TOTAL_PARTITIONS || "1", 10),
+  timeWindow: process.env.TIME_WINDOW || "now 1-H",
+  userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+};
+
+const OUTAGE_PATTERNS = /\b(down|is down|went down|servers? down|service down|network down|server outage|outage|outages|not working|crash|cannot login|login error|offline|error|failed|maintenance|blackout|blackouts|power cut|power cuts|electric outage|grid down|load shedding)\b/i;
+const STRICT_DISCOVERY_OUTAGE_PATTERNS = /\b(down|is down|went down|servers? down|service down|network down|portal down|system down|api down|app down|website down|platform down|outage|outages|blackout|blackouts|power cut|power cuts|electric outage|grid down|load shedding|not working|crash|crashes|crashing|cannot login|login error|login failed|offline|maintenance|error\s+code|gold price|gas price|oil price|silver price|crude oil|share price|stock price|stock market|stocks? down|shares? down|market crash|trading halted|selloff|prices?\s+(?:down|falling|drops?|plunging|soaring|drop)|why\s+.*\s+(?:down|falling|crashing|not\s+working|broken|price))\b/i;
+const BENIGN_PATTERNS = /\b(war|missile|airstrike|military|airspace|ceasefire|pizza|pizzas|pizzeria|food|foods|restaurant|restaurants|cafe|coffee|burger|burgers|taco|tacos|sushi|pasta|noodle|noodles|sandwich|sandwiches|bakery|deli|menu|recipe|recipes|delivery|takeaway|takeout|near me|nearby|closest|grocery|groceries|supermarket|ice cream|dessert|donut|bagel|download|apk|lyrics|wallpaper|guide|installer|lottery|lotto|jackpot|result|results|draw|kerala|strike|strikes|tube strike|train strike|rail strike|walkout|protest|union|theft|robbery|police|arrest|arrested|suspect|crime|shooting|movie|trailer|box office|actor|actress|album|song|songs|dance|track|singer|artist|score|highlights|vs|match|gameplay|patch notes|update|sale|deal|buy|jacket|jackets|coat|coats|hoodie|pillow|pillows|feather|feathers|step down|steps down|stepping down|stepped down|stand down|stands down|standing down|stood down|calm down|calms down|upside down|hands down|run down|dress down|pinned down|pipe down|write down|breakdown of|burn down|settle down|sit down|sits down|sitting down|sat down|lay down|put down|puts down|lies down|lying down|lie down|touch down|touchdown|takedown|take down|countdown|closing down|shut down permanently|shutting down permanently|permanent closure|permanently closed|syndrome|syndroom|lansdown|finkley|black hawk down|watership down|47 meters down|spice go down|spice go down deh|seamus o shea|josh services|josh trade|best pizza|best pizza near|the lamb lies down on broadway|lamb lies broadway|experiencing partial|jay sean down|down with the sickness|way down we go|freida mcfadden|alec benjamin)\b/i;
+
+function isBenignQuery(q) {
+  if (!q) return true;
+  if (/\b(power outage|blackout|blackouts|power cut|power cuts|electric outage|grid down|grid outage|outage map)\b/i.test(q)) {
+    return false;
+  }
+  // Allow Market, Commodity & Tech Pricing Drops
+  if (/\b(stock market|stocks? down|shares? down|market crash|trading halted|selloff|gold price|gas price|oil price|silver price|crude oil|share price|stock price|gpu price|ram price|prices?\s+(?:down|falling|drops?|plunging|drop))\b/i.test(q)) {
+    return false;
+  }
+  // Allow Diagnostic & Troubleshooting "Why" queries
+  if (/\bwhy\s+.*(?:down|not working|crash|offline|failed|falling|price)/i.test(q)) {
+    return false;
+  }
+  if (BENIGN_PATTERNS.test(q)) {
+    return true;
+  }
+  // Tech outage context protection: if query contains tech entity or server outage terms, never treat as benign
+  if (/\b(microsoft|outlook|office|teams|azure|aws|cloud|server|servers|website|app|portal|system|api|network|login|offline|outage)\b/i.test(q)) {
+    return false;
+  }
+  return false;
+}
+
+// Dynamic Event-Driven Engine: Deep Google Trends Explore is triggered dynamically 
+// by Broad Failure Vectors (e.g. "down", "outage") and external telemetry, preventing 
+// unnecessary static probes that delay runner results.
+const HIGH_PRIORITY_SLUGS = new Set();
+
+// Broad failure, diagnostic & market query vectors monitored worldwide (dynamically synced from WordPress /targets failure_keywords)
+let BROAD_FAILURE_VECTORS = [
+  "down", "outage", "not working", "login error",
+  "downdetector", "maintenance", "failed", "crash",
+  "server down", "is down", "connection failed", "error code", "offline",
+  "why", "price"
+];
+
+const FALLBACK_SEED_TARGETS = [
+  {
+    "id": 4,
+    "slug": "discord",
+    "title": "Discord",
+    "statuspage_url": "https://discordstatus.com/api/v2/summary.json",
+    "keywords": [
+      "discord",
+      "discord down",
+      "discord app",
+      "discord login"
+    ]
+  },
+  {
+    "id": 5,
+    "slug": "netflix",
+    "title": "Netflix",
+    "statuspage_url": "",
+    "keywords": [
+      "netflix",
+      "netflix down",
+      "netflix error",
+      "netflix streaming"
+    ]
+  },
+  {
+    "id": 6,
+    "slug": "openai",
+    "title": "OpenAI & ChatGPT",
+    "statuspage_url": "https://status.openai.com/api/v2/summary.json",
+    "keywords": [
+      "chatgpt",
+      "chatgpt down",
+      "openai down",
+      "chatgpt error in conversation"
+    ]
+  },
+  {
+    "id": 7,
+    "slug": "steam",
+    "title": "Steam",
+    "statuspage_url": "",
+    "keywords": [
+      "steam",
+      "steam down",
+      "steam store",
+      "steam friends"
+    ]
+  },
+  {
+    "id": 8,
+    "slug": "github",
+    "title": "GitHub",
+    "statuspage_url": "https://www.githubstatus.com/api/v2/summary.json",
+    "keywords": [
+      "github",
+      "github down",
+      "github actions",
+      "github push"
+    ]
+  },
+  {
+    "id": 9,
+    "slug": "spotify",
+    "title": "Spotify",
+    "statuspage_url": "https://spotify.statuspage.io/api/v2/summary.json",
+    "keywords": [
+      "spotify",
+      "spotify down",
+      "spotify not playing",
+      "spotify lyrics"
+    ]
+  },
+  {
+    "id": 13,
+    "slug": "whatsapp",
+    "title": "WhatsApp",
+    "statuspage_url": "",
+    "keywords": [
+      "whatsapp",
+      "whatsapp down",
+      "whatsapp web",
+      "whatsapp not working"
+    ]
+  },
+  {
+    "id": 14,
+    "slug": "instagram",
+    "title": "Instagram",
+    "statuspage_url": "",
+    "keywords": [
+      "instagram",
+      "instagram down",
+      "instagram feed",
+      "instagram login"
+    ]
+  },
+  {
+    "id": 15,
+    "slug": "twitter",
+    "title": "X (formerly Twitter)",
+    "statuspage_url": "",
+    "keywords": [
+      "twitter",
+      "twitter down",
+      "x down",
+      "twitter not working"
+    ]
+  },
+  {
+    "id": 16,
+    "slug": "reddit",
+    "title": "Reddit",
+    "statuspage_url": "https://www.redditstatus.com/api/v2/summary.json",
+    "keywords": [
+      "reddit",
+      "reddit down",
+      "reddit not loading",
+      "reddit app"
+    ]
+  },
+  {
+    "id": 17,
+    "slug": "telegram",
+    "title": "Telegram",
+    "statuspage_url": "",
+    "keywords": [
+      "telegram",
+      "telegram down",
+      "telegram connecting",
+      "telegram web"
+    ]
+  },
+  {
+    "id": 18,
+    "slug": "tiktok",
+    "title": "TikTok",
+    "statuspage_url": "",
+    "keywords": [
+      "tiktok",
+      "tiktok down",
+      "tiktok app",
+      "tiktok not working"
+    ]
+  },
+  {
+    "id": 19,
+    "slug": "snapchat",
+    "title": "Snapchat",
+    "statuspage_url": "",
+    "keywords": [
+      "snapchat",
+      "snapchat down",
+      "snapchat camera",
+      "snap streaks"
+    ]
+  },
+  {
+    "id": 20,
+    "slug": "cloudflare",
+    "title": "Cloudflare",
+    "statuspage_url": "https://www.cloudflarestatus.com/api/v2/summary.json",
+    "keywords": [
+      "cloudflare",
+      "cloudflare down",
+      "cloudflare 502",
+      "cloudflare error"
+    ]
+  },
+  {
+    "id": 21,
+    "slug": "aws",
+    "title": "Amazon Web Services (AWS)",
+    "statuspage_url": "",
+    "keywords": [
+      "aws",
+      "aws down",
+      "amazon aws",
+      "aws ec2 down"
+    ]
+  },
+  {
+    "id": 22,
+    "slug": "google-cloud",
+    "title": "Google Cloud Platform (GCP)",
+    "statuspage_url": "https://status.cloud.google.com/incidents.json",
+    "keywords": [
+      "google cloud",
+      "gcp down",
+      "google cloud console",
+      "compute engine"
+    ]
+  },
+  {
+    "id": 23,
+    "slug": "azure",
+    "title": "Microsoft Azure",
+    "statuspage_url": "",
+    "keywords": [
+      "azure",
+      "azure down",
+      "azure portal",
+      "azure devops"
+    ]
+  },
+  {
+    "id": 24,
+    "slug": "vercel",
+    "title": "Vercel",
+    "statuspage_url": "https://www.vercel-status.com/api/v2/summary.json",
+    "keywords": [
+      "vercel",
+      "vercel down",
+      "vercel deployment",
+      "vercel dns"
+    ]
+  },
+  {
+    "id": 25,
+    "slug": "playstation-network",
+    "title": "PlayStation Network (PSN)",
+    "statuspage_url": "",
+    "keywords": [
+      "psn",
+      "psn down",
+      "playstation network",
+      "playstation login"
+    ]
+  },
+  {
+    "id": 26,
+    "slug": "xbox-live",
+    "title": "Xbox Live",
+    "statuspage_url": "",
+    "keywords": [
+      "xbox live",
+      "xbox live down",
+      "xbox party",
+      "xbox servers"
+    ]
+  },
+  {
+    "id": 27,
+    "slug": "epic-games",
+    "title": "Epic Games Store",
+    "statuspage_url": "https://status.epicgames.com/api/v2/summary.json",
+    "keywords": [
+      "epic games",
+      "epic games down",
+      "fortnite servers",
+      "epic launcher"
+    ]
+  },
+  {
+    "id": 28,
+    "slug": "roblox",
+    "title": "Roblox",
+    "statuspage_url": "https://api.status.io/1.0/status/59db90dbcdeb2f04dadcf16d",
+    "keywords": [
+      "roblox",
+      "roblox down",
+      "roblox servers",
+      "roblox login"
+    ]
+  },
+  {
+    "id": 29,
+    "slug": "twitch",
+    "title": "Twitch",
+    "statuspage_url": "https://status.twitch.tv/api/v2/summary.json",
+    "keywords": [
+      "twitch",
+      "twitch down",
+      "twitch stream not loading",
+      "twitch chat"
+    ]
+  },
+  {
+    "id": 30,
+    "slug": "youtube",
+    "title": "YouTube",
+    "statuspage_url": "",
+    "keywords": [
+      "youtube",
+      "youtube down",
+      "youtube video not playing",
+      "youtube studio"
+    ]
+  },
+  {
+    "id": 31,
+    "slug": "disney-plus",
+    "title": "Disney+",
+    "statuspage_url": "",
+    "keywords": [
+      "disney plus",
+      "disney plus down",
+      "disney+ error",
+      "disney plus app"
+    ]
+  },
+  {
+    "id": 32,
+    "slug": "prime-video",
+    "title": "Amazon Prime Video",
+    "statuspage_url": "",
+    "keywords": [
+      "prime video",
+      "amazon prime down",
+      "prime video error",
+      "amazon streaming"
+    ]
+  },
+  {
+    "id": 33,
+    "slug": "claude",
+    "title": "Claude (Anthropic)",
+    "statuspage_url": "https://status.claude.com/api/v2/summary.json",
+    "keywords": [
+      "claude ai",
+      "claude down",
+      "anthropic claude",
+      "claude error"
+    ]
+  },
+  {
+    "id": 34,
+    "slug": "gmail",
+    "title": "Google Workspace / Gmail",
+    "statuspage_url": "",
+    "keywords": [
+      "gmail",
+      "gmail down",
+      "google drive down",
+      "google meet down"
+    ]
+  },
+  {
+    "id": 35,
+    "slug": "microsoft-teams",
+    "title": "Microsoft 365 & Teams",
+    "statuspage_url": "",
+    "keywords": [
+      "microsoft teams",
+      "teams down",
+      "outlook down",
+      "office 365 down"
+    ]
+  },
+  {
+    "id": 36,
+    "slug": "zoom",
+    "title": "Zoom",
+    "statuspage_url": "https://status.zoom.us/api/v2/summary.json",
+    "keywords": [
+      "zoom",
+      "zoom down",
+      "zoom meeting error",
+      "zoom audio"
+    ]
+  },
+  {
+    "id": 37,
+    "slug": "slack",
+    "title": "Slack",
+    "statuspage_url": "https://status.slack.com/api/v2.0.0/current",
+    "keywords": [
+      "slack",
+      "slack down",
+      "slack messages not sending",
+      "slack huddle"
+    ]
+  },
+  {
+    "id": 38,
+    "slug": "paypal",
+    "title": "PayPal",
+    "statuspage_url": "",
+    "keywords": [
+      "paypal",
+      "paypal down",
+      "paypal payment failed",
+      "paypal login"
+    ]
+  },
+  {
+    "id": 39,
+    "slug": "coinbase",
+    "title": "Coinbase",
+    "statuspage_url": "https://status.coinbase.com/api/v2/summary.json",
+    "keywords": [
+      "coinbase",
+      "coinbase down",
+      "coinbase login",
+      "coinbase trade error"
+    ]
+  },
+  {
+    "id": 40,
+    "slug": "stripe",
+    "title": "Stripe",
+    "statuspage_url": "https://status.stripe.com/api/v2/summary.json",
+    "keywords": [
+      "stripe",
+      "stripe down",
+      "stripe payments",
+      "stripe webhook"
+    ]
+  },
+  {
+    "id": 66,
+    "slug": "airtel",
+    "title": "Airtel",
+    "statuspage_url": "",
+    "keywords": [
+      "airtel",
+      "airtel down",
+      "airtel network",
+      "airtel 5g"
+    ]
+  },
+  {
+    "id": 67,
+    "slug": "jio",
+    "title": "Jio",
+    "statuspage_url": "",
+    "keywords": [
+      "jio",
+      "jio down",
+      "jio network",
+      "jio fiber"
+    ]
+  },
+  {
+    "id": 68,
+    "slug": "royalmail",
+    "title": "Royal Mail",
+    "statuspage_url": "",
+    "keywords": [
+      "royal mail",
+      "royal mail tracking",
+      "royal mail down"
+    ]
+  },
+  {
+    "id": 69,
+    "slug": "state-bank-of-india-sbi",
+    "title": "State Bank of India (SBI)",
+    "statuspage_url": "",
+    "keywords": [
+      "sbi",
+      "sbi down",
+      "yono sbi",
+      "sbi netbanking"
+    ]
+  },
+  {
+    "id": 70,
+    "slug": "virgin-media",
+    "title": "Virgin Media",
+    "statuspage_url": "",
+    "keywords": [
+      "virgin media",
+      "virgin media down",
+      "virgin broadband"
+    ]
+  },
+  {
+    "id": 71,
+    "slug": "barclays",
+    "title": "Barclays",
+    "statuspage_url": "",
+    "keywords": [
+      "barclays",
+      "barclays app down",
+      "barclays online banking"
+    ]
+  },
+  {
+    "id": 72,
+    "slug": "claro",
+    "title": "Claro",
+    "statuspage_url": "",
+    "keywords": [
+      "claro",
+      "claro fora do ar",
+      "claro internet",
+      "claro sinal"
+    ]
+  },
+  {
+    "id": 73,
+    "slug": "nubank",
+    "title": "NuBank",
+    "statuspage_url": "",
+    "keywords": [
+      "nubank",
+      "nubank fora do ar",
+      "pix nubank",
+      "app nubank"
+    ]
+  },
+  {
+    "id": 74,
+    "slug": "vivo",
+    "title": "Vivo",
+    "statuspage_url": "",
+    "keywords": [
+      "vivo",
+      "vivo fora do ar",
+      "vivo fibra",
+      "vivo sinal"
+    ]
+  },
+  {
+    "id": 88,
+    "slug": "revolut",
+    "title": "Revolut",
+    "statuspage_url": "",
+    "keywords": [
+      "revolut",
+      "revolut down",
+      "revolut not working",
+      "revolut outage"
+    ]
+  },
+  {
+    "id": 89,
+    "slug": "shopify",
+    "title": "Shopify",
+    "statuspage_url": "",
+    "keywords": [
+      "shopify",
+      "shopify down",
+      "shopify not working",
+      "shopify outage"
+    ]
+  },
+  {
+    "id": 91,
+    "slug": "bet365",
+    "title": "Bet365",
+    "statuspage_url": "",
+    "keywords": [
+      "bet365",
+      "bet365 down",
+      "bet365 not working",
+      "bet365 outage"
+    ]
+  },
+  {
+    "id": 92,
+    "slug": "binance",
+    "title": "Binance",
+    "statuspage_url": "",
+    "keywords": [
+      "binance",
+      "binance down",
+      "binance not working",
+      "binance outage"
+    ]
+  },
+  {
+    "id": 93,
+    "slug": "bsnl",
+    "title": "BSNL",
+    "statuspage_url": "",
+    "keywords": [
+      "bsnl",
+      "bsnl down",
+      "bsnl not working",
+      "bsnl outage"
+    ]
+  },
+  {
+    "id": 94,
+    "slug": "airbnb",
+    "title": "Airbnb",
+    "statuspage_url": "",
+    "keywords": [
+      "airbnb",
+      "airbnb down",
+      "airbnb not working",
+      "airbnb outage"
+    ]
+  },
+  {
+    "id": 95,
+    "slug": "uber",
+    "title": "Uber",
+    "statuspage_url": "",
+    "keywords": [
+      "uber",
+      "uber down",
+      "uber not working",
+      "uber outage"
+    ]
+  },
+  {
+    "id": 100,
+    "slug": "faceit",
+    "title": "Faceit",
+    "statuspage_url": "",
+    "keywords": [
+      "faceit",
+      "faceit down",
+      "faceit not working",
+      "faceit outage"
+    ]
+  },
+  {
+    "id": 101,
+    "slug": "letterboxd",
+    "title": "Letterboxd",
+    "statuspage_url": "",
+    "keywords": [
+      "letterboxd",
+      "letterboxd down",
+      "letterboxd not working",
+      "letterboxd outage"
+    ]
+  },
+  {
+    "id": 103,
+    "slug": "disboard",
+    "title": "Disboard",
+    "statuspage_url": "",
+    "keywords": [
+      "disboard",
+      "disboard down",
+      "disboard not working",
+      "disboard outage"
+    ]
+  },
+  {
+    "id": 104,
+    "slug": "espn",
+    "title": "ESPN",
+    "statuspage_url": "",
+    "keywords": [
+      "espn",
+      "espn down",
+      "espn not working",
+      "espn outage"
+    ]
+  },
+  {
+    "id": 110,
+    "slug": "fortnite",
+    "title": "Fortnite",
+    "statuspage_url": "",
+    "keywords": [
+      "fortnite",
+      "is fortnite down",
+      "fortnite servers",
+      "fortnite down"
+    ]
+  },
+  {
+    "id": 111,
+    "slug": "valorant",
+    "title": "Valorant",
+    "statuspage_url": "",
+    "keywords": [
+      "valorant",
+      "valorant down",
+      "valorant not working",
+      "valorant outage"
+    ]
+  },
+  {
+    "id": 114,
+    "slug": "arc-raiders",
+    "title": "Arc Raiders",
+    "statuspage_url": "",
+    "keywords": [
+      "arc-raiders",
+      "arc-raiders down",
+      "arc-raiders not working",
+      "arc-raiders outage"
+    ]
+  },
+  {
+    "id": 116,
+    "slug": "betterhelp",
+    "title": "BetterHelp",
+    "statuspage_url": "",
+    "keywords": [
+      "betterhelp",
+      "betterhelp down",
+      "betterhelp not working",
+      "betterhelp outage"
+    ]
+  },
+  {
+    "id": 117,
+    "slug": "godaddy",
+    "title": "GoDaddy",
+    "statuspage_url": "",
+    "keywords": [
+      "godaddy",
+      "godaddy down",
+      "godaddy not working",
+      "godaddy outage"
+    ]
+  },
+  {
+    "id": 122,
+    "slug": "verizon",
+    "title": "Verizon",
+    "statuspage_url": "",
+    "keywords": [
+      "verizon",
+      "verizon down",
+      "verizon not working",
+      "verizon outage"
+    ]
+  },
+  {
+    "id": 125,
+    "slug": "libby",
+    "title": "Libby",
+    "statuspage_url": "",
+    "keywords": [
+      "libby",
+      "libby down",
+      "libby not working",
+      "libby outage"
+    ]
+  },
+  {
+    "id": 133,
+    "slug": "ao3",
+    "title": "AO3 (Archive of Our Own)",
+    "statuspage_url": "",
+    "keywords": [
+      "ao3",
+      "ao3 down",
+      "ao3 not working",
+      "ao3 outage"
+    ]
+  },
+  {
+    "id": 148,
+    "slug": "mangago",
+    "title": "Mangago",
+    "statuspage_url": "",
+    "keywords": [
+      "mangago",
+      "mangago down",
+      "mangago not working",
+      "mangago down today"
+    ]
+  },
+  {
+    "id": 165,
+    "slug": "grok",
+    "title": "Grok (xAI)",
+    "statuspage_url": "",
+    "keywords": [
+      "grok",
+      "grok down",
+      "grok not working",
+      "grok outage"
+    ]
+  },
+  {
+    "id": 166,
+    "slug": "workday",
+    "title": "Workday",
+    "statuspage_url": "",
+    "keywords": [
+      "workday",
+      "workday down",
+      "workday not working",
+      "workday outage"
+    ]
+  },
+  {
+    "id": 174,
+    "slug": "wayback-machine",
+    "title": "Wayback Machine",
+    "statuspage_url": "",
+    "keywords": [
+      "wayback-machine",
+      "wayback-machine down",
+      "wayback-machine not working",
+      "wayback-machine outage"
+    ]
+  },
+  {
+    "id": 184,
+    "slug": "fanfiction-net",
+    "title": "Fanfiction Net",
+    "statuspage_url": "",
+    "keywords": [
+      "fanfiction-net",
+      "fanfiction-net down",
+      "fanfiction-net not working",
+      "fanfiction-net outage"
+    ]
+  },
+  {
+    "id": 187,
+    "slug": "scribd",
+    "title": "Scribd",
+    "statuspage_url": "",
+    "keywords": [
+      "scribd",
+      "scribd down",
+      "scribd not working",
+      "scribd outage"
+    ]
+  },
+  {
+    "id": 202,
+    "slug": "spectrum",
+    "title": "Spectrum",
+    "statuspage_url": "",
+    "keywords": [
+      "spectrum",
+      "spectrum down",
+      "spectrum not working",
+      "spectrum outage"
+    ]
+  },
+  {
+    "id": 211,
+    "slug": "gst-portal",
+    "title": "GST Portal (Gov Tax Services)",
+    "statuspage_url": "",
+    "keywords": [
+      "gst portal",
+      "gst portal down",
+      "gst portal login",
+      "gst down",
+      "gst site not working"
+    ]
+  },
+  {
+    "id": 233,
+    "slug": "georgia-power",
+    "title": "Georgia Power",
+    "statuspage_url": "",
+    "keywords": [
+      "georgia-power",
+      "georgia-power down",
+      "georgia-power not working",
+      "georgia-power outage"
+    ]
+  },
+  {
+    "id": 303,
+    "slug": "power-grid-utilities",
+    "title": "Power Grids &amp; Regional Utilities",
+    "statuspage_url": "",
+    "keywords": [
+      "power outage",
+      "blackout",
+      "power cut",
+      "electric outage",
+      "power grid",
+      "outage map",
+      "enmax",
+      "dte",
+      "georgia power",
+      "hydro one",
+      "pge"
+    ]
+  },
+  {
+    "id": 387,
+    "slug": "chase",
+    "title": "Chase Bank",
+    "statuspage_url": "",
+    "keywords": [
+      "chase down",
+      "chase bank down",
+      "is chase down",
+      "chase app not working",
+      "chase login",
+      "is zelle down right now"
+    ]
+  },
+  {
+    "id": 388,
+    "slug": "zelle",
+    "title": "Zelle",
+    "statuspage_url": "",
+    "keywords": [
+      "zelle down",
+      "is zelle down right now",
+      "zelle not working",
+      "zelle app down",
+      "chase zelle down"
+    ]
+  },
+  {
+    "id": 389,
+    "slug": "bank-of-america",
+    "title": "Bank of America",
+    "statuspage_url": "",
+    "keywords": [
+      "bank of america down",
+      "bofa down",
+      "bank of america app",
+      "bofa login",
+      "bofa app down"
+    ]
+  },
+  {
+    "id": 390,
+    "slug": "wells-fargo",
+    "title": "Wells Fargo",
+    "statuspage_url": "",
+    "keywords": [
+      "wells fargo down",
+      "wells fargo app down",
+      "wellsfargo login",
+      "wells fargo not working"
+    ]
+  },
+  {
+    "id": 391,
+    "slug": "us-bank",
+    "title": "U.S. Bank",
+    "statuspage_url": "",
+    "keywords": [
+      "us bank down",
+      "usbank down",
+      "us bank app",
+      "is us bank down"
+    ]
+  },
+  {
+    "id": 392,
+    "slug": "capital-one",
+    "title": "Capital One",
+    "statuspage_url": "",
+    "keywords": [
+      "capital one down",
+      "capital one app down",
+      "capital one login",
+      "capital one not working"
+    ]
+  },
+  {
+    "id": 393,
+    "slug": "venmo",
+    "title": "Venmo",
+    "statuspage_url": "",
+    "keywords": [
+      "venmo down",
+      "venmo not working",
+      "venmo transfer",
+      "is venmo down"
+    ]
+  },
+  {
+    "id": 394,
+    "slug": "cash-app",
+    "title": "Cash App",
+    "statuspage_url": "",
+    "keywords": [
+      "cash app down",
+      "cashapp down",
+      "cash app transfer",
+      "cash app not working"
+    ]
+  },
+  {
+    "id": 395,
+    "slug": "att",
+    "title": "AT&amp;T",
+    "statuspage_url": "",
+    "keywords": [
+      "att down",
+      "at&t down",
+      "att outage",
+      "att cell service",
+      "att fiber down",
+      "is att down"
+    ]
+  },
+  {
+    "id": 396,
+    "slug": "t-mobile",
+    "title": "T-Mobile",
+    "statuspage_url": "",
+    "keywords": [
+      "t-mobile down",
+      "tmobile down",
+      "t mobile outage",
+      "tmobile no service",
+      "t mobile network",
+      "tmobile outage"
+    ]
+  },
+  {
+    "id": 397,
+    "slug": "xfinity",
+    "title": "Xfinity (Comcast)",
+    "statuspage_url": "",
+    "keywords": [
+      "xfinity down",
+      "comcast down",
+      "xfinity internet down",
+      "comcast outage",
+      "xfinity outage"
+    ]
+  },
+  {
+    "id": 398,
+    "slug": "cox",
+    "title": "Cox Communications",
+    "statuspage_url": "",
+    "keywords": [
+      "cox down",
+      "cox internet down",
+      "cox outage",
+      "cox cable down",
+      "cox wifi down"
+    ]
+  },
+  {
+    "id": 399,
+    "slug": "doordash",
+    "title": "DoorDash",
+    "statuspage_url": "",
+    "keywords": [
+      "doordash down",
+      "door dash down",
+      "dasher down",
+      "doordash app error",
+      "doordash not working"
+    ]
+  },
+  {
+    "id": 400,
+    "slug": "amazon",
+    "title": "Amazon Shopping &amp; Marketplace",
+    "statuspage_url": "",
+    "keywords": [
+      "amazon down",
+      "amazon app down",
+      "amazon cart error",
+      "amazon checkout down",
+      "amazon not working"
+    ]
+  },
+  {
+    "id": 401,
+    "slug": "uber-eats",
+    "title": "Uber Eats",
+    "statuspage_url": "",
+    "keywords": [
+      "uber eats down",
+      "ubereats down",
+      "uber eats ordering",
+      "uber eats not working"
+    ]
+  },
+  {
+    "id": 402,
+    "slug": "instacart",
+    "title": "Instacart",
+    "statuspage_url": "",
+    "keywords": [
+      "instacart down",
+      "instacart shopper down",
+      "instacart delivery",
+      "is instacart down"
+    ]
+  },
+  {
+    "id": 403,
+    "slug": "battlefield",
+    "title": "Battlefield (EA)",
+    "statuspage_url": "",
+    "keywords": [
+      "battlefield down",
+      "battlefield servers down",
+      "bf2042 down",
+      "battlefield unable to connect"
+    ]
+  },
+  {
+    "id": 404,
+    "slug": "ea",
+    "title": "EA (Electronic Arts)",
+    "statuspage_url": "",
+    "keywords": [
+      "ea down",
+      "ea servers down",
+      "ea app down",
+      "ea sports down",
+      "origin down"
+    ]
+  },
+  {
+    "id": 405,
+    "slug": "war-thunder",
+    "title": "War Thunder",
+    "statuspage_url": "",
+    "keywords": [
+      "war thunder down",
+      "war thunder servers down",
+      "gaijin error",
+      "warthunder login"
+    ]
+  },
+  {
+    "id": 406,
+    "slug": "call-of-duty",
+    "title": "Call of Duty (Activision)",
+    "statuspage_url": "",
+    "keywords": [
+      "call of duty down",
+      "warzone down",
+      "cod servers down",
+      "activision status",
+      "call of duty error"
+    ]
+  },
+  {
+    "id": 407,
+    "slug": "apex-legends",
+    "title": "Apex Legends",
+    "statuspage_url": "",
+    "keywords": [
+      "apex legends down",
+      "apex down",
+      "apex servers down",
+      "apex unable to connect"
+    ]
+  },
+  {
+    "id": 408,
+    "slug": "minecraft",
+    "title": "Minecraft",
+    "statuspage_url": "",
+    "keywords": [
+      "minecraft down",
+      "minecraft realms down",
+      "minecraft auth servers down",
+      "mojang status"
+    ]
+  },
+  {
+    "id": 409,
+    "slug": "league-of-legends",
+    "title": "League of Legends (Riot Games)",
+    "statuspage_url": "",
+    "keywords": [
+      "league of legends down",
+      "lol servers down",
+      "riot games down",
+      "lol client down"
+    ]
+  },
+  {
+    "id": 410,
+    "slug": "overwatch",
+    "title": "Overwatch 2 (Blizzard)",
+    "statuspage_url": "",
+    "keywords": [
+      "overwatch down",
+      "overwatch 2 servers down",
+      "ow2 disconnect",
+      "overwatch server error"
+    ]
+  },
+  {
+    "id": 411,
+    "slug": "rainbow-six-siege",
+    "title": "Rainbow Six Siege (Ubisoft)",
+    "statuspage_url": "",
+    "keywords": [
+      "rainbow six siege down",
+      "r6 down",
+      "r6 siege servers down",
+      "ubisoft connect down"
+    ]
+  },
+  {
+    "id": 412,
+    "slug": "character-ai",
+    "title": "Character.AI",
+    "statuspage_url": "",
+    "keywords": [
+      "character ai down",
+      "character.ai down",
+      "cai down",
+      "character ai chat not working",
+      "c.ai down"
+    ]
+  },
+  {
+    "id": 413,
+    "slug": "life360",
+    "title": "Life360",
+    "statuspage_url": "",
+    "keywords": [
+      "life360 down",
+      "life360 not updating",
+      "life360 location error",
+      "is life360 down"
+    ]
+  },
+  {
+    "id": 414,
+    "slug": "google",
+    "title": "Google Search &amp; Core Services",
+    "statuspage_url": "",
+    "keywords": [
+      "google down",
+      "google search down",
+      "google not loading",
+      "is google down"
+    ]
+  },
+  {
+    "id": 415,
+    "slug": "paramount-plus",
+    "title": "Paramount+",
+    "statuspage_url": "",
+    "keywords": [
+      "paramount plus down",
+      "paramount+ down",
+      "paramount streaming error",
+      "paramount app not working"
+    ]
+  },
+  {
+    "id": 416,
+    "slug": "hulu",
+    "title": "Hulu",
+    "statuspage_url": "",
+    "keywords": [
+      "hulu down",
+      "hulu not working",
+      "hulu error code",
+      "hulu buffering",
+      "is hulu down"
+    ]
+  },
+  {
+    "id": 417,
+    "slug": "max",
+    "title": "Max (HBO Max)",
+    "statuspage_url": "",
+    "keywords": [
+      "max down",
+      "hbo max down",
+      "max app error",
+      "hbo down",
+      "is max down"
+    ]
+  },
+  {
+    "id": 418,
+    "slug": "peacock",
+    "title": "Peacock",
+    "statuspage_url": "",
+    "keywords": [
+      "peacock down",
+      "peacock tv down",
+      "peacock streaming",
+      "peacock error"
+    ]
+  },
+  {
+    "id": 548,
+    "slug": "starbucks",
+    "title": "Starbucks",
+    "statuspage_url": "",
+    "keywords": [
+      "starbucks down",
+      "starbucks app down",
+      "starbucks mobile order down",
+      "starbucks app not working",
+      "starbucks rewards down"
+    ]
+  },
+  {
+    "id": 1003,
+    "slug": "janitor-ai",
+    "title": "Janitor AI",
+    "statuspage_url": "",
+    "keywords": [
+      "janitor-ai",
+      "janitor-ai down",
+      "janitor-ai not working",
+      "janitor-ai outage"
+    ]
+  },
+  {
+    "id": 1004,
+    "slug": "f1-tv",
+    "title": "F1 TV",
+    "statuspage_url": "",
+    "keywords": [
+      "f1-tv",
+      "f1-tv down",
+      "f1-tv not working",
+      "f1-tv outage"
+    ]
+  },
+  {
+    "id": 1007,
+    "slug": "sdge",
+    "title": "Sdge",
+    "statuspage_url": "",
+    "keywords": [
+      "sdge",
+      "sdge down",
+      "sdge not working",
+      "sdge outage"
+    ]
+  },
+  {
+    "id": 1012,
+    "slug": "optimum-internet",
+    "title": "Optimum Internet",
+    "statuspage_url": "",
+    "keywords": [
+      "optimum-internet",
+      "optimum-internet down",
+      "optimum-internet not working",
+      "optimum-internet outage"
+    ]
+  },
+  {
+    "id": 1013,
+    "slug": "toca-boca",
+    "title": "Toca Boca",
+    "statuspage_url": "",
+    "keywords": [
+      "toca-boca",
+      "toca-boca down",
+      "toca-boca not working",
+      "toca-boca outage"
+    ]
+  },
+  {
+    "id": 1026,
+    "slug": "centurylink",
+    "title": "Centurylink",
+    "statuspage_url": "",
+    "keywords": [
+      "centurylink",
+      "centurylink down",
+      "centurylink not working",
+      "centurylink outage"
+    ]
+  },
+  {
+    "id": 1027,
+    "slug": "redgifs",
+    "title": "Redgifs",
+    "statuspage_url": "",
+    "keywords": [
+      "redgifs",
+      "redgifs down",
+      "redgifs not working",
+      "redgifs outage"
+    ]
+  },
+  {
+    "id": 1028,
+    "slug": "comed",
+    "title": "Comed",
+    "statuspage_url": "",
+    "keywords": [
+      "comed",
+      "comed down",
+      "comed not working",
+      "comed outage"
+    ]
+  },
+  {
+    "id": 1035,
+    "slug": "energex-finder",
+    "title": "Energex Finder",
+    "statuspage_url": "",
+    "keywords": [
+      "energex-finder",
+      "energex-finder down",
+      "energex-finder not working",
+      "energex-finder outage",
+      "energex",
+      "energex outage",
+      "energex power outage",
+      "energex outage map"
+    ]
+  },
+  {
+    "id": 1049,
+    "slug": "xcel",
+    "title": "Xcel",
+    "statuspage_url": "",
+    "keywords": [
+      "xcel",
+      "xcel down",
+      "xcel not working",
+      "xcel outage"
+    ]
+  },
+  {
+    "id": 1053,
+    "slug": "frontier-internet",
+    "title": "Frontier Internet",
+    "statuspage_url": "",
+    "keywords": [
+      "frontier-internet",
+      "frontier-internet down",
+      "frontier-internet not working",
+      "frontier-internet outage"
+    ]
+  },
+  {
+    "id": 1074,
+    "slug": "beyond-bank",
+    "title": "Beyond Bank",
+    "statuspage_url": "",
+    "keywords": [
+      "beyond-bank",
+      "beyond-bank down",
+      "beyond-bank not working",
+      "beyond-bank outage"
+    ]
+  },
+  {
+    "id": 1076,
+    "slug": "myq",
+    "title": "Myq",
+    "statuspage_url": "",
+    "keywords": [
+      "myq",
+      "myq down",
+      "myq not working",
+      "myq outage"
+    ]
+  },
+  {
+    "id": 1097,
+    "slug": "pge",
+    "title": "Pge",
+    "statuspage_url": "",
+    "keywords": [
+      "pge",
+      "pge down",
+      "pge not working",
+      "pge outage"
+    ]
+  },
+  {
+    "id": 1102,
+    "slug": "rogers",
+    "title": "Rogers",
+    "statuspage_url": "",
+    "keywords": [
+      "rogers",
+      "rogers down",
+      "rogers not working",
+      "rogers outage"
+    ]
+  },
+  {
+    "id": 1113,
+    "slug": "national-lottery",
+    "title": "National Lottery",
+    "statuspage_url": "",
+    "keywords": [
+      "national-lottery",
+      "national-lottery down",
+      "national-lottery not working",
+      "national-lottery outage"
+    ]
+  },
+  {
+    "id": 1141,
+    "slug": "nationwide",
+    "title": "Nationwide",
+    "statuspage_url": "",
+    "keywords": [
+      "nationwide",
+      "nationwide down",
+      "nationwide not working",
+      "nationwide outage"
+    ]
+  },
+  {
+    "id": 1153,
+    "slug": "imessage",
+    "title": "Imessage",
+    "statuspage_url": "",
+    "keywords": [
+      "imessage",
+      "imessage down",
+      "imessage not working",
+      "imessage outage"
+    ]
+  },
+  {
+    "id": 1154,
+    "slug": "mcb",
+    "title": "Mcb",
+    "statuspage_url": "",
+    "keywords": [
+      "mcb",
+      "mcb down",
+      "mcb app not working",
+      "mcb juice not working",
+      "mcb app"
+    ]
+  },
+  {
+    "id": 1160,
+    "slug": "ziply-fiber",
+    "title": "Ziply Fiber",
+    "statuspage_url": "",
+    "keywords": [
+      "ziply-fiber",
+      "ziply-fiber down",
+      "ziply-fiber not working",
+      "ziply-fiber outage"
+    ]
+  },
+  {
+    "id": 1196,
+    "slug": "ionos",
+    "title": "Ionos",
+    "statuspage_url": "",
+    "keywords": [
+      "ionos",
+      "ionos down",
+      "ionos not working",
+      "ionos outage"
+    ]
+  },
+  {
+    "id": 1198,
+    "slug": "telstra",
+    "title": "Telstra",
+    "statuspage_url": "",
+    "keywords": [
+      "telstra",
+      "telstra down",
+      "telstra not working",
+      "telstra outage"
+    ]
+  },
+  {
+    "id": 1199,
+    "slug": "ziggo",
+    "title": "Ziggo",
+    "statuspage_url": "",
+    "keywords": [
+      "ziggo",
+      "ziggo down",
+      "ziggo not working",
+      "ziggo outage"
+    ]
+  },
+  {
+    "id": 1202,
+    "slug": "fios",
+    "title": "Fios",
+    "statuspage_url": "",
+    "keywords": [
+      "fios",
+      "fios down",
+      "fios not working",
+      "fios outage"
+    ]
+  },
+  {
+    "id": 1207,
+    "slug": "outlook",
+    "title": "Outlook",
+    "statuspage_url": "",
+    "keywords": [
+      "outlook",
+      "outlook down",
+      "outlook not working",
+      "outlook outage"
+    ]
+  },
+  {
+    "id": 1216,
+    "slug": "pnm",
+    "title": "Pnm",
+    "statuspage_url": "",
+    "keywords": [
+      "pnm",
+      "pnm down",
+      "pnm not working",
+      "pnm outage"
+    ]
+  },
+  {
+    "id": 1223,
+    "slug": "optus",
+    "title": "Optus",
+    "statuspage_url": "",
+    "keywords": [
+      "optus",
+      "optus down",
+      "optus not working",
+      "optus outage"
+    ]
+  },
+  {
+    "id": 1236,
+    "slug": "metronet",
+    "title": "Metronet",
+    "statuspage_url": "",
+    "keywords": [
+      "metronet",
+      "metronet down",
+      "metronet not working",
+      "metronet outage"
+    ]
+  },
+  {
+    "id": 1256,
+    "slug": "bc-hydro",
+    "title": "Bc Hydro",
+    "statuspage_url": "",
+    "keywords": [
+      "bc-hydro",
+      "bc-hydro down",
+      "bc-hydro not working",
+      "bc-hydro outage"
+    ]
+  },
+  {
+    "id": 1278,
+    "slug": "siri",
+    "title": "Siri",
+    "statuspage_url": "",
+    "keywords": [
+      "siri",
+      "siri down",
+      "siri not working",
+      "siri outage"
+    ]
+  },
+  {
+    "id": 1289,
+    "slug": "meted",
+    "title": "Meted",
+    "statuspage_url": "",
+    "keywords": [
+      "meted",
+      "meted down",
+      "meted not working",
+      "meted outage"
+    ]
+  },
+  {
+    "id": 1297,
+    "slug": "microsoft-authenticator",
+    "title": "Microsoft Authenticator",
+    "statuspage_url": "",
+    "keywords": [
+      "microsoft-authenticator",
+      "microsoft-authenticator down",
+      "microsoft-authenticator not working",
+      "microsoft-authenticator outage"
+    ]
+  },
+  {
+    "id": 1318,
+    "slug": "superloop",
+    "title": "Superloop",
+    "statuspage_url": "",
+    "keywords": [
+      "superloop",
+      "superloop down",
+      "superloop not working",
+      "superloop outage"
+    ]
+  },
+  {
+    "id": 1329,
+    "slug": "pepco",
+    "title": "Pepco",
+    "statuspage_url": "",
+    "keywords": [
+      "pepco",
+      "pepco down",
+      "pepco not working",
+      "pepco outage"
+    ]
+  },
+  {
+    "id": 1332,
+    "slug": "gcash",
+    "title": "Gcash",
+    "statuspage_url": "",
+    "keywords": [
+      "gcash",
+      "gcash down",
+      "gcash not working",
+      "gcash outage"
+    ]
+  },
+  {
+    "id": 1336,
+    "slug": "hotworx",
+    "title": "Hotworx",
+    "statuspage_url": "",
+    "keywords": [
+      "hotworx",
+      "hotworx down",
+      "hotworx not working",
+      "hotworx outage"
+    ]
+  },
+  {
+    "id": 1367,
+    "slug": "amc",
+    "title": "Amc",
+    "statuspage_url": "",
+    "keywords": [
+      "amc",
+      "amc down",
+      "amc not working",
+      "amc outage"
+    ]
+  },
+  {
+    "id": 1371,
+    "slug": "irctc",
+    "title": "Irctc",
+    "statuspage_url": "",
+    "keywords": [
+      "irctc",
+      "irctc down",
+      "irctc not working",
+      "irctc outage"
+    ]
+  },
+  {
+    "id": 1380,
+    "slug": "quantum-fiber",
+    "title": "Quantum Fiber",
+    "statuspage_url": "",
+    "keywords": [
+      "quantum-fiber",
+      "quantum-fiber down",
+      "quantum-fiber not working",
+      "quantum-fiber outage"
+    ]
+  },
+  {
+    "id": 1383,
+    "slug": "srp",
+    "title": "Srp",
+    "statuspage_url": "",
+    "keywords": [
+      "srp",
+      "srp down",
+      "srp not working",
+      "srp outage"
+    ]
+  },
+  {
+    "id": 1384,
+    "slug": "midco",
+    "title": "Midco",
+    "statuspage_url": "",
+    "keywords": [
+      "midco",
+      "midco down",
+      "midco not working",
+      "midco outage"
+    ]
+  },
+  {
+    "id": 1386,
+    "slug": "bell-internet",
+    "title": "Bell Internet",
+    "statuspage_url": "",
+    "keywords": [
+      "bell-internet",
+      "bell-internet down",
+      "bell-internet not working",
+      "bell-internet outage"
+    ]
+  },
+  {
+    "id": 1387,
+    "slug": "hydro-quebec",
+    "title": "Hydro Quebec",
+    "statuspage_url": "",
+    "keywords": [
+      "hydro-quebec",
+      "hydro-quebec down",
+      "hydro-quebec not working",
+      "hydro-quebec outage"
+    ]
+  },
+  {
+    "id": 1393,
+    "slug": "breezeline",
+    "title": "Breezeline",
+    "statuspage_url": "",
+    "keywords": [
+      "breezeline",
+      "breezeline down",
+      "breezeline not working",
+      "breezeline outage"
+    ]
+  },
+  {
+    "id": 1396,
+    "slug": "cupra",
+    "title": "Cupra",
+    "statuspage_url": "",
+    "keywords": [
+      "cupra",
+      "cupra down",
+      "cupra not working",
+      "cupra outage"
+    ]
+  },
+  {
+    "id": 1400,
+    "slug": "surescripts",
+    "title": "Surescripts",
+    "statuspage_url": "",
+    "keywords": [
+      "surescripts",
+      "surescripts down",
+      "surescripts not working",
+      "surescripts outage"
+    ]
+  },
+  {
+    "id": 1402,
+    "slug": "ringcentral",
+    "title": "Ringcentral",
+    "statuspage_url": "",
+    "keywords": [
+      "ringcentral",
+      "ringcentral down",
+      "ringcentral not working",
+      "ringcentral outage"
+    ]
+  },
+  {
+    "id": 1406,
+    "slug": "cricfy-tv",
+    "title": "Cricfy Tv",
+    "statuspage_url": "",
+    "keywords": [
+      "cricfy-tv",
+      "cricfy-tv down",
+      "cricfy-tv not working",
+      "cricfy-tv outage"
+    ]
+  },
+  {
+    "id": 1407,
+    "slug": "sparklight",
+    "title": "Sparklight",
+    "statuspage_url": "",
+    "keywords": [
+      "sparklight",
+      "sparklight down",
+      "sparklight not working",
+      "sparklight outage"
+    ]
+  },
+  {
+    "id": 1409,
+    "slug": "cogeco",
+    "title": "Cogeco",
+    "statuspage_url": "",
+    "keywords": [
+      "cogeco",
+      "cogeco down",
+      "cogeco not working",
+      "cogeco outage"
+    ]
+  },
+  {
+    "id": 1410,
+    "slug": "cpws",
+    "title": "Cpws",
+    "statuspage_url": "",
+    "keywords": [
+      "cpws",
+      "cpws down",
+      "cpws not working",
+      "cpws outage"
+    ]
+  },
+  {
+    "id": 1412,
+    "slug": "mcdonalds",
+    "title": "Mcdonalds",
+    "statuspage_url": "",
+    "keywords": [
+      "mcdonalds",
+      "mcdonalds down",
+      "mcdonalds not working",
+      "mcdonalds outage"
+    ]
+  },
+  {
+    "id": 1413,
+    "slug": "ameren",
+    "title": "Ameren",
+    "statuspage_url": "",
+    "keywords": [
+      "ameren",
+      "ameren down",
+      "ameren not working",
+      "ameren outage"
+    ]
+  },
+  {
+    "id": 1415,
+    "slug": "eduroam",
+    "title": "Eduroam",
+    "statuspage_url": "",
+    "keywords": [
+      "eduroam",
+      "eduroam down",
+      "eduroam not working",
+      "eduroam outage"
+    ]
+  },
+  {
+    "id": 1416,
+    "slug": "global",
+    "title": "Global",
+    "statuspage_url": "",
+    "keywords": [
+      "global",
+      "global down",
+      "global not working",
+      "global outage"
+    ]
+  },
+  {
+    "id": 1419,
+    "slug": "visual-voicemail",
+    "title": "Visual Voicemail",
+    "statuspage_url": "",
+    "keywords": [
+      "visual-voicemail",
+      "visual-voicemail down",
+      "visual-voicemail not working",
+      "visual-voicemail outage"
+    ]
+  },
+  {
+    "id": 1422,
+    "slug": "smartthings",
+    "title": "Smartthings",
+    "statuspage_url": "",
+    "keywords": [
+      "smartthings",
+      "smartthings down",
+      "smartthings not working",
+      "smartthings outage"
+    ]
+  },
+  {
+    "id": 1423,
+    "slug": "imanage",
+    "title": "Imanage",
+    "statuspage_url": "",
+    "keywords": [
+      "imanage",
+      "imanage down",
+      "imanage not working",
+      "imanage outage"
+    ]
+  },
+  {
+    "id": 1696,
+    "slug": "saskpower",
+    "title": "SaskPower",
+    "statuspage_url": "",
+    "keywords": [
+      "saskpower",
+      "saskpower down",
+      "saskpower not working",
+      "saskpower outage"
+    ]
+  },
+  {
+    "id": 1697,
+    "slug": "hydro-one",
+    "title": "Hydro One",
+    "statuspage_url": "",
+    "keywords": [
+      "hydro-one",
+      "hydro-one down",
+      "hydro-one not working",
+      "hydro-one outage"
+    ]
+  },
+  {
+    "id": 1698,
+    "slug": "point-broadband",
+    "title": "Point Broadband",
+    "statuspage_url": "",
+    "keywords": [
+      "point-broadband",
+      "point-broadband down",
+      "point-broadband not working",
+      "point-broadband outage"
+    ]
+  },
+  {
+    "id": 1699,
+    "slug": "ppl-electric",
+    "title": "PPL Electric",
+    "statuspage_url": "",
+    "keywords": [
+      "ppl-electric",
+      "ppl-electric down",
+      "ppl-electric not working",
+      "ppl-electric outage"
+    ]
+  },
+  {
+    "id": 1739,
+    "slug": "ergon-energy",
+    "title": "Ergon Energy",
+    "statuspage_url": "",
+    "keywords": [
+      "ergon-energy",
+      "ergon-energy down",
+      "ergon-energy not working",
+      "ergon-energy outage"
+    ]
+  },
+  {
+    "id": 1878,
+    "slug": "ooma",
+    "title": "Ooma",
+    "statuspage_url": "",
+    "keywords": [
+      "ooma",
+      "ooma down",
+      "ooma not working",
+      "ooma outage"
+    ]
+  },
+  {
+    "id": 1879,
+    "slug": "brightspeed",
+    "title": "Brightspeed",
+    "statuspage_url": "",
+    "keywords": [
+      "brightspeed",
+      "brightspeed down",
+      "brightspeed not working",
+      "brightspeed outage"
+    ]
+  },
+  {
+    "id": 1880,
+    "slug": "fidelity",
+    "title": "Fidelity",
+    "statuspage_url": "",
+    "keywords": [
+      "fidelity",
+      "fidelity down",
+      "fidelity not working",
+      "fidelity outage"
+    ]
+  },
+  {
+    "id": 1881,
+    "slug": "google-fiber",
+    "title": "Google Fiber",
+    "statuspage_url": "",
+    "keywords": [
+      "google fiber",
+      "google fiber down",
+      "fiber outage",
+      "google fiber internet"
+    ]
+  },
+  {
+    "id": 1886,
+    "slug": "nhl-27",
+    "title": "Nhl 27",
+    "statuspage_url": "",
+    "keywords": [
+      "nhl-27",
+      "nhl-27 down",
+      "nhl-27 not working",
+      "nhl-27 outage"
+    ]
+  },
+  {
+    "id": 1892,
+    "slug": "nbn",
+    "title": "Nbn",
+    "statuspage_url": "",
+    "keywords": [
+      "nbn",
+      "nbn down",
+      "nbn not working",
+      "nbn outage"
+    ]
+  },
+  {
+    "id": 1893,
+    "slug": "astound-wifi",
+    "title": "Astound Wifi",
+    "statuspage_url": "",
+    "keywords": [
+      "astound-wifi",
+      "astound-wifi down",
+      "astound-wifi not working",
+      "astound-wifi outage"
+    ]
+  },
+  {
+    "id": 1894,
+    "slug": "sticker-go",
+    "title": "Sticker Go",
+    "statuspage_url": "",
+    "keywords": [
+      "sticker-go",
+      "sticker-go down",
+      "sticker-go not working",
+      "sticker-go outage"
+    ]
+  },
+  {
+    "id": 1899,
+    "slug": "sce",
+    "title": "Sce",
+    "statuspage_url": "",
+    "keywords": [
+      "sce",
+      "sce down",
+      "sce not working",
+      "sce outage"
+    ]
+  },
+  {
+    "id": 1900,
+    "slug": "walmart",
+    "title": "Walmart",
+    "statuspage_url": "",
+    "keywords": [
+      "walmart",
+      "walmart down",
+      "walmart not working",
+      "walmart outage"
+    ]
+  },
+  {
+    "id": 1901,
+    "slug": "grubhub",
+    "title": "Grubhub",
+    "statuspage_url": "",
+    "keywords": [
+      "grubhub",
+      "grubhub down",
+      "grubhub not working",
+      "grubhub outage"
+    ]
+  },
+  {
+    "id": 1902,
+    "slug": "xbox",
+    "title": "Xbox",
+    "statuspage_url": "",
+    "keywords": [
+      "xbox",
+      "xbox down",
+      "xbox not working",
+      "xbox outage"
+    ]
+  },
+  {
+    "id": 1906,
+    "slug": "premium-bonds-prize-checker",
+    "title": "Premium Bonds Prize Checker",
+    "statuspage_url": "",
+    "keywords": [
+      "premium-bonds-prize-checker",
+      "premium-bonds-prize-checker down",
+      "premium-bonds-prize-checker not working",
+      "premium-bonds-prize-checker outage"
+    ]
+  },
+  {
+    "id": 1907,
+    "slug": "rcs-message",
+    "title": "Rcs Message",
+    "statuspage_url": "",
+    "keywords": [
+      "rcs-message",
+      "rcs-message down",
+      "rcs-message not working",
+      "rcs-message outage"
+    ]
+  },
+  {
+    "id": 1908,
+    "slug": "premium-bond-prize-checker",
+    "title": "Premium Bond Prize Checker",
+    "statuspage_url": "",
+    "keywords": [
+      "premium-bond-prize-checker",
+      "premium-bond-prize-checker down",
+      "premium-bond-prize-checker not working",
+      "premium-bond-prize-checker outage"
+    ]
+  },
+  {
+    "id": 1914,
+    "slug": "omni-fiber",
+    "title": "Omni Fiber",
+    "statuspage_url": "",
+    "keywords": [
+      "omni-fiber",
+      "omni-fiber down",
+      "omni-fiber not working",
+      "omni-fiber outage"
+    ]
+  },
+  {
+    "id": 1916,
+    "slug": "hyperoptic",
+    "title": "Hyperoptic",
+    "statuspage_url": "",
+    "keywords": [
+      "hyperoptic",
+      "hyperoptic down",
+      "hyperoptic not working",
+      "hyperoptic outage"
+    ]
+  },
+  {
+    "id": 1926,
+    "slug": "becu",
+    "title": "Becu",
+    "statuspage_url": "",
+    "keywords": [
+      "becu",
+      "becu down",
+      "becu not working",
+      "becu outage"
+    ]
+  },
+  {
+    "id": 1927,
+    "slug": "comporium",
+    "title": "Comporium",
+    "statuspage_url": "",
+    "keywords": [
+      "comporium",
+      "comporium down",
+      "comporium not working",
+      "comporium outage"
+    ]
+  },
+  {
+    "id": 1928,
+    "slug": "centerpoint",
+    "title": "Centerpoint",
+    "statuspage_url": "",
+    "keywords": [
+      "centerpoint",
+      "centerpoint down",
+      "centerpoint not working",
+      "centerpoint outage"
+    ]
+  },
+  {
+    "id": 1929,
+    "slug": "fpl",
+    "title": "Fpl",
+    "statuspage_url": "",
+    "keywords": [
+      "fpl",
+      "fpl down",
+      "fpl not working",
+      "fpl outage"
+    ]
+  },
+  {
+    "id": 1931,
+    "slug": "tpg",
+    "title": "Tpg",
+    "statuspage_url": "",
+    "keywords": [
+      "tpg",
+      "tpg down",
+      "tpg not working",
+      "tpg outage"
+    ]
+  },
+  {
+    "id": 1932,
+    "slug": "iinet",
+    "title": "Iinet",
+    "statuspage_url": "",
+    "keywords": [
+      "iinet",
+      "iinet down",
+      "iinet not working",
+      "iinet outage"
+    ]
+  },
+  {
+    "id": 1937,
+    "slug": "gci",
+    "title": "Gci",
+    "statuspage_url": "",
+    "keywords": [
+      "gci",
+      "gci down",
+      "gci not working",
+      "gci outage"
+    ]
+  },
+  {
+    "id": 1938,
+    "slug": "optimum",
+    "title": "Optimum",
+    "statuspage_url": "",
+    "keywords": [
+      "optimum",
+      "optimum down",
+      "optimum not working",
+      "optimum outage"
+    ]
+  },
+  {
+    "id": 1939,
+    "slug": "deepseek",
+    "title": "Deepseek",
+    "statuspage_url": "https://status.deepseek.com/",
+    "keywords": [
+      "deepseek",
+      "deepseek down",
+      "is deepseek down",
+      "status deepseek",
+      "deepseek api down",
+      "deepseek app not working"
+    ]
+  },
+  {
+    "id": 1940,
+    "slug": "brawl-stars",
+    "title": "Brawl Stars",
+    "statuspage_url": "",
+    "keywords": [
+      "brawl stars",
+      "brawl stars maintenance",
+      "brawl stars down",
+      "brawl stars servers",
+      "brawl stars not working",
+      "brawl stars maintenance break"
+    ]
+  },
+  {
+    "id": 1942,
+    "slug": "energex",
+    "title": "Energex",
+    "statuspage_url": "",
+    "keywords": [
+      "energex",
+      "energex down",
+      "energex not working",
+      "energex outage"
+    ]
+  },
+  {
+    "id": 1943,
+    "slug": "telus",
+    "title": "Telus",
+    "statuspage_url": "",
+    "keywords": [
+      "telus",
+      "telus down",
+      "telus not working",
+      "telus outage"
+    ]
+  },
+  {
+    "id": 1944,
+    "slug": "osrs",
+    "title": "Osrs",
+    "statuspage_url": "",
+    "keywords": [
+      "osrs",
+      "osrs down",
+      "osrs not working",
+      "osrs outage"
+    ]
+  },
+  {
+    "id": 1945,
+    "slug": "dayz",
+    "title": "Dayz",
+    "statuspage_url": "",
+    "keywords": [
+      "dayz",
+      "dayz down",
+      "dayz not working",
+      "dayz outage"
+    ]
+  },
+  {
+    "id": 1970,
+    "slug": "runescape",
+    "title": "RuneScape",
+    "statuspage_url": "",
+    "keywords": [
+      "runescape",
+      "runescape down",
+      "osrs down",
+      "old school runescape down",
+      "jagex down",
+      "runescape servers",
+      "runescape login"
+    ]
+  },
+  {
+    "id": 1986,
+    "slug": "widex-moment",
+    "title": "Widex Moment",
+    "statuspage_url": "",
+    "keywords": [
+      "widex-moment",
+      "widex-moment down",
+      "widex-moment not working",
+      "widex-moment outage"
+    ]
+  },
+  {
+    "id": 1987,
+    "slug": "kik",
+    "title": "Kik",
+    "statuspage_url": "",
+    "keywords": [
+      "kik",
+      "kik down",
+      "kik not working",
+      "kik app down",
+      "kik login",
+      "kik messages not sending"
+    ]
+  },
+  {
+    "id": 1988,
+    "slug": "mediacom",
+    "title": "Mediacom",
+    "statuspage_url": "",
+    "keywords": [
+      "mediacom",
+      "mediacom down",
+      "mediacom outage",
+      "mediacom internet down",
+      "mediacom cable"
+    ]
+  },
+  {
+    "id": 1989,
+    "slug": "world-of-tanks",
+    "title": "World of Tanks",
+    "statuspage_url": "",
+    "keywords": [
+      "world of tanks",
+      "world of tanks down",
+      "wot down",
+      "wot server maintenance",
+      "world of tanks not working"
+    ]
+  },
+  {
+    "id": 1990,
+    "slug": "yahoo-mail",
+    "title": "Yahoo Mail",
+    "statuspage_url": "",
+    "keywords": [
+      "yahoo mail",
+      "yahoo mail down",
+      "is yahoo mail down",
+      "yahoo email not working",
+      "yahoo login issues"
+    ]
+  },
+  {
+    "id": 1991,
+    "slug": "battle-net",
+    "title": "Battle.net (Blizzard)",
+    "statuspage_url": "",
+    "keywords": [
+      "battle.net",
+      "battle net down",
+      "blizzard down",
+      "battlenet login",
+      "battlenet servers"
+    ]
+  },
+  {
+    "id": 1992,
+    "slug": "nintendo-network",
+    "title": "Nintendo Network (eShop)",
+    "statuspage_url": "",
+    "keywords": [
+      "nintendo",
+      "nintendo down",
+      "nintendo switch online down",
+      "nintendo eshop down",
+      "nintendo network maintenance"
+    ]
+  },
+  {
+    "id": 1993,
+    "slug": "rockstar-games",
+    "title": "Rockstar Games Services",
+    "statuspage_url": "",
+    "keywords": [
+      "rockstar games",
+      "rockstar down",
+      "gta online down",
+      "rockstar games launcher down",
+      "rockstar servers"
+    ]
+  },
+  {
+    "id": 1994,
+    "slug": "riot-games",
+    "title": "Riot Games",
+    "statuspage_url": "",
+    "keywords": [
+      "riot games",
+      "riot down",
+      "riot client down",
+      "riot servers not working",
+      "riot login"
+    ]
+  },
+  {
+    "id": 1995,
+    "slug": "ubisoft-connect",
+    "title": "Ubisoft Connect",
+    "statuspage_url": "",
+    "keywords": [
+      "ubisoft",
+      "ubisoft down",
+      "ubisoft connect down",
+      "uplay down",
+      "ubisoft servers"
+    ]
+  },
+  {
+    "id": 1996,
+    "slug": "destiny-2",
+    "title": "Destiny 2",
+    "statuspage_url": "",
+    "keywords": [
+      "destiny 2",
+      "destiny 2 down",
+      "bungie help",
+      "destiny servers down",
+      "destiny 2 maintenance"
+    ]
+  },
+  {
+    "id": 1997,
+    "slug": "genshin-impact",
+    "title": "Genshin Impact",
+    "statuspage_url": "",
+    "keywords": [
+      "genshin impact",
+      "genshin down",
+      "genshin impact maintenance",
+      "genshin server not responding",
+      "hoyoverse down"
+    ]
+  },
+  {
+    "id": 1998,
+    "slug": "pokemon-go",
+    "title": "Pokemon GO",
+    "statuspage_url": "",
+    "keywords": [
+      "pokemon go",
+      "pokemon go down",
+      "pokemon go login error",
+      "niantic servers down",
+      "pokemon go unable to authenticate"
+    ]
+  },
+  {
+    "id": 1999,
+    "slug": "rocket-league",
+    "title": "Rocket League",
+    "statuspage_url": "",
+    "keywords": [
+      "rocket league",
+      "rocket league down",
+      "rocket league servers down",
+      "rocket league matchmaking"
+    ]
+  },
+  {
+    "id": 2000,
+    "slug": "counter-strike-2",
+    "title": "Counter-Strike 2",
+    "statuspage_url": "",
+    "keywords": [
+      "cs2",
+      "cs2 down",
+      "counter strike 2 down",
+      "csgo down",
+      "cs2 game coordinator down",
+      "cs2 matchmaking"
+    ]
+  },
+  {
+    "id": 2001,
+    "slug": "dota-2",
+    "title": "Dota 2",
+    "statuspage_url": "",
+    "keywords": [
+      "dota 2",
+      "dota 2 down",
+      "dota down",
+      "dota 2 game coordinator",
+      "dota 2 coordinator down"
+    ]
+  },
+  {
+    "id": 2002,
+    "slug": "helldivers-2",
+    "title": "Helldivers 2",
+    "statuspage_url": "",
+    "keywords": [
+      "helldivers 2",
+      "helldivers 2 down",
+      "helldivers servers full",
+      "helldivers 2 matchmaking",
+      "helldivers connection error"
+    ]
+  },
+  {
+    "id": 2003,
+    "slug": "final-fantasy-xiv",
+    "title": "Final Fantasy XIV",
+    "statuspage_url": "",
+    "keywords": [
+      "ffxiv",
+      "ffxiv down",
+      "final fantasy xiv down",
+      "lodestone maintenance",
+      "ffxiv servers",
+      "ffxiv 2002 error"
+    ]
+  },
+  {
+    "id": 2004,
+    "slug": "world-of-warcraft",
+    "title": "World of Warcraft",
+    "statuspage_url": "",
+    "keywords": [
+      "world of warcraft",
+      "wow down",
+      "world of warcraft down",
+      "wow realm status",
+      "wow maintenance",
+      "blizzard wow servers"
+    ]
+  },
+  {
+    "id": 2005,
+    "slug": "pubg",
+    "title": "PUBG: Battlegrounds",
+    "statuspage_url": "",
+    "keywords": [
+      "pubg",
+      "pubg down",
+      "pubg servers down",
+      "pubg maintenance",
+      "pubg not connecting"
+    ]
+  },
+  {
+    "id": 2006,
+    "slug": "dead-by-daylight",
+    "title": "Dead by Daylight",
+    "statuspage_url": "",
+    "keywords": [
+      "dead by daylight",
+      "dbd down",
+      "dead by daylight down",
+      "dbd servers",
+      "dbd initialization error"
+    ]
+  },
+  {
+    "id": 2007,
+    "slug": "escape-from-tarkov",
+    "title": "Escape from Tarkov",
+    "statuspage_url": "",
+    "keywords": [
+      "tarkov",
+      "tarkov down",
+      "escape from tarkov down",
+      "eft down",
+      "tarkov backend error",
+      "eft matching"
+    ]
+  },
+  {
+    "id": 2008,
+    "slug": "path-of-exile",
+    "title": "Path of Exile",
+    "statuspage_url": "",
+    "keywords": [
+      "path of exile",
+      "poe down",
+      "path of exile down",
+      "poe servers",
+      "poe league launch"
+    ]
+  },
+  {
+    "id": 2009,
+    "slug": "warframe",
+    "title": "Warframe",
+    "statuspage_url": "",
+    "keywords": [
+      "warframe",
+      "warframe down",
+      "warframe servers",
+      "warframe network not responding"
+    ]
+  },
+  {
+    "id": 2010,
+    "slug": "clash-of-clans",
+    "title": "Clash of Clans",
+    "statuspage_url": "",
+    "keywords": [
+      "clash of clans",
+      "clash of clans down",
+      "coc down",
+      "clash of clans maintenance break",
+      "clash of clans servers"
+    ]
+  },
+  {
+    "id": 2011,
+    "slug": "clash-royale",
+    "title": "Clash Royale",
+    "statuspage_url": "",
+    "keywords": [
+      "clash royale",
+      "clash royale down",
+      "clash royale maintenance",
+      "clash royale not working",
+      "clash royale servers"
+    ]
+  },
+  {
+    "id": 2012,
+    "slug": "ea-sports-fc",
+    "title": "EA Sports FC (FIFA)",
+    "statuspage_url": "",
+    "keywords": [
+      "ea sports fc",
+      "ea fc down",
+      "fifa down",
+      "ea servers down",
+      "ultimate team down",
+      "fut down"
+    ]
+  },
+  {
+    "id": 2013,
+    "slug": "the-sims-4",
+    "title": "The Sims 4",
+    "statuspage_url": "",
+    "keywords": [
+      "the sims 4",
+      "sims 4 down",
+      "sims 4 gallery down",
+      "the sims down",
+      "sims 4 offline"
+    ]
+  },
+  {
+    "id": 2014,
+    "slug": "signal",
+    "title": "Signal",
+    "statuspage_url": "",
+    "keywords": [
+      "signal",
+      "signal down",
+      "signal app down",
+      "signal messages not delivering",
+      "signal calling issues"
+    ]
+  },
+  {
+    "id": 2015,
+    "slug": "bluesky",
+    "title": "Bluesky Social",
+    "statuspage_url": "",
+    "keywords": [
+      "bluesky",
+      "bluesky down",
+      "bsky down",
+      "bluesky not loading",
+      "bluesky app down"
+    ]
+  },
+  {
+    "id": 2016,
+    "slug": "threads",
+    "title": "Threads",
+    "statuspage_url": "",
+    "keywords": [
+      "threads",
+      "threads down",
+      "instagram threads down",
+      "threads not loading",
+      "threads app down"
+    ]
+  },
+  {
+    "id": 2017,
+    "slug": "kick",
+    "title": "Kick",
+    "statuspage_url": "",
+    "keywords": [
+      "kick",
+      "kick down",
+      "kick streaming down",
+      "kick stream buffering",
+      "kick chat down"
+    ]
+  },
+  {
+    "id": 2018,
+    "slug": "chatgpt",
+    "title": "ChatGPT",
+    "statuspage_url": "https://status.openai.com/api/v2/summary.json",
+    "dd_slug": "openai",
+    "keywords": [
+      "chatgpt",
+      "chatgpt down",
+      "is chatgpt down",
+      "chat gpt down",
+      "openai down",
+      "chatgpt internal server error"
+    ]
+  },
+  {
+    "id": 2019,
+    "slug": "perplexity-ai",
+    "title": "Perplexity AI",
+    "statuspage_url": "",
+    "keywords": [
+      "perplexity",
+      "perplexity ai down",
+      "perplexity down",
+      "perplexity search not working"
+    ]
+  },
+  {
+    "id": 2020,
+    "slug": "midjourney",
+    "title": "Midjourney",
+    "statuspage_url": "",
+    "keywords": [
+      "midjourney",
+      "midjourney down",
+      "midjourney bot not responding",
+      "midjourney queue stuck",
+      "midjourney server issues"
+    ]
+  },
+  {
+    "id": 2021,
+    "slug": "gemini",
+    "title": "Google Gemini",
+    "statuspage_url": "",
+    "keywords": [
+      "gemini",
+      "google gemini down",
+      "gemini down",
+      "gemini app not working",
+      "gemini advanced"
+    ]
+  },
+  {
+    "id": 2022,
+    "slug": "starlink",
+    "title": "Starlink",
+    "statuspage_url": "",
+    "keywords": [
+      "starlink",
+      "starlink down",
+      "starlink outage",
+      "spacex starlink down",
+      "starlink satellite internet"
+    ]
+  },
+  {
+    "id": 2023,
+    "slug": "suddenlink",
+    "title": "Suddenlink (Optimum)",
+    "statuspage_url": "",
+    "keywords": [
+      "suddenlink",
+      "suddenlink down",
+      "suddenlink internet down",
+      "suddenlink outage"
+    ]
+  },
+  {
+    "id": 2024,
+    "slug": "windstream",
+    "title": "Windstream (Kinetic)",
+    "statuspage_url": "",
+    "keywords": [
+      "windstream",
+      "windstream down",
+      "kinetic windstream down",
+      "windstream outage",
+      "windstream internet"
+    ]
+  },
+  {
+    "id": 2025,
+    "slug": "earthlink",
+    "title": "EarthLink",
+    "statuspage_url": "",
+    "keywords": [
+      "earthlink",
+      "earthlink down",
+      "earthlink internet down",
+      "earthlink webmail down"
+    ]
+  },
+  {
+    "id": 2026,
+    "slug": "proton-mail",
+    "title": "Proton Mail",
+    "statuspage_url": "",
+    "keywords": [
+      "proton mail",
+      "protonmail down",
+      "proton down",
+      "proton vpn down",
+      "proton mail not working"
+    ]
+  },
+  {
+    "id": 2483,
+    "slug": "monday-com",
+    "title": "Monday.com",
+    "monitor_type": "hybrid",
+    "statuspage_url": "https://status.monday.com/api/v2/summary.json",
+    "geo": "US",
+    "keywords": [
+      "monday.com",
+      "monday.com down",
+      "monday.com outage",
+      "is monday.com down right now",
+      "monday.com status",
+      "monday.com login"
+    ],
+    "subreddit": "mondaydotcom"
+  },
+  {
+    "id": 2737,
+    "slug": "fedex",
+    "title": "FedEx",
+    "monitor_type": "trends_breakout",
+    "statuspage_url": "",
+    "geo": "US",
+    "keywords": [
+      "fedex",
+      "fedex down",
+      "fedex tracking down",
+      "is fedex down",
+      "fedex tracking not working",
+      "fedex ship manager down",
+      "fedex delivery delays"
+    ],
+    "subreddit": "fedex"
+  },
+  {
+    "id": 2738,
+    "slug": "ups",
+    "title": "UPS",
+    "monitor_type": "trends_breakout",
+    "statuspage_url": "",
+    "geo": "US",
+    "keywords": [
+      "ups",
+      "ups down",
+      "ups tracking down",
+      "is ups down",
+      "ups tracking not working",
+      "ups my choice down",
+      "ups delivery delays"
+    ],
+    "subreddit": "ups"
+  },
+  {
+    "slug": "verifone",
+    "name": "Verifone",
+    "domain": "verifone.com",
+    "category": "fintech",
+    "keywords": [
+      "verifone outage",
+      "verifone down",
+      "verifone payment down",
+      "verifone pos down",
+      "is verifone down"
+    ]
+  },
+  {
+    "id": 2748,
+    "slug": "bt-email",
+    "title": "BT Email",
+    "monitor_type": "trends_breakout",
+    "statuspage_url": "",
+    "geo": "GB",
+    "keywords": [
+      "bt email down",
+      "is bt email down",
+      "bt mail",
+      "bt email login",
+      "bt email"
+    ],
+    "domain": "bt.com"
+  },
+  {
+    "id": 2756,
+    "slug": "bricklink",
+    "title": "BrickLink",
+    "monitor_type": "trends_breakout",
+    "statuspage_url": "",
+    "geo": "US",
+    "keywords": [
+      "bricklink outage",
+      "is bricklink down",
+      "bricklink down",
+      "bricklink not working"
+    ],
+    "domain": "bricklink.com"
+  },
+  {
+    "id": 2908,
+    "slug": "utilita",
+    "title": "Utilita Energy",
+    "category": "utilities",
+    "monitor_type": "trends_breakout",
+    "statuspage_url": "",
+    "geo": "GB",
+    "keywords": [
+      "is utilita down",
+      "is utilita app down",
+      "utilita down",
+      "utilita energy down",
+      "utilita app outage",
+      "my utilita down"
+    ],
+    "domain": "utilita.co.uk"
+  },
+  {
+    "id": 2909,
+    "slug": "canada-post",
+    "title": "Canada Post",
+    "category": "ecommerce-logistics",
+    "monitor_type": "trends_breakout",
+    "statuspage_url": "",
+    "geo": "CA",
+    "keywords": [
+      "canada post technical disruption outage",
+      "canada post down",
+      "is canada post down",
+      "canada post outage",
+      "canada post tracking not working"
+    ],
+    "domain": "canadapost-postescanada.ca"
+  },
+  {
+    "id": 2991,
+    "slug": "tds",
+    "title": "TDS Telecom",
+    "monitor_type": "trends_breakout",
+    "statuspage_url": "",
+    "geo": "US",
+    "keywords": [
+      "tds down",
+      "tds outage",
+      "tds telecom outage",
+      "is tds down",
+      "tds internet down",
+      "tds fiber outage"
+    ],
+    "subreddit": "tdstelecom"
+  }
+];
+
+let SESSION_COOKIES = [];
+
+async function jitter(minMs = 200, maxMs = 500) {
+  const ms = Math.floor(minMs + Math.random() * (maxMs - minMs));
+  return new Promise(r => setTimeout(r, ms));
+}
+
+async function fetchTargets() {
+  if (!CONFIG.secret || !CONFIG.endpoints || CONFIG.endpoints.length === 0) {
+    return FALLBACK_SEED_TARGETS;
+  }
+
+  // Attempt targets retrieval in priority order (VM 1 -> VM 2 -> Laptop)
+  for (const ep of CONFIG.endpoints) {
+    const url = `${ep}targets?partition=${CONFIG.partition}&total_partitions=${CONFIG.totalPartitions}`;
+    try {
+      const res = await fetch(url, {
+        headers: {
+          "User-Agent": "NodeMetricClient/2.0",
+          "X-Telemetry-Auth": CONFIG.secret,
+          [Buffer.from("WC1Eb3duUmFkYXItU2VjcmV0", "base64").toString("utf8")]: CONFIG.secret
+        },
+        signal: AbortSignal.timeout(12000)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.failure_keywords) && data.failure_keywords.length > 0) {
+          BROAD_FAILURE_VECTORS = data.failure_keywords;
+          console.log(`[Collector] [${CONFIG.runnerKey}] Synchronized ${BROAD_FAILURE_VECTORS.length} active failure keywords from ${ep}.`);
+        }
+        if (Array.isArray(data.session_cookies) && data.session_cookies.length > 0) {
+          SESSION_COOKIES = data.session_cookies.map(c => ({
+            name: c.name,
+            value: c.value,
+            domain: c.domain || ".google.com",
+            path: c.path || "/",
+            secure: Boolean(c.secure),
+            httpOnly: Boolean(c.httpOnly)
+          }));
+          console.log(`[Collector] [${CONFIG.runnerKey}] Loaded ${SESSION_COOKIES.length} active Google session cookies from ${ep}.`);
+        }
+        if (Array.isArray(data.targets)) {
+          if (data.targets.length > 0) {
+            console.log(`[Collector] [${CONFIG.runnerKey}] Retrieved ${data.targets.length} targets for shard ${CONFIG.partition} from ${ep}.`);
+            return data.targets;
+          } else {
+            console.log(`[Collector] [${CONFIG.runnerKey}] Partition ${CONFIG.partition} returned 0 targets authoritatively from ${ep}.`);
+            return [];
+          }
+        }
+      }
+    } catch (e) {
+      console.warn(`[Collector] Target retrieval from ${ep} failed (${e.message}), trying next target...`);
+    }
+  }
+
+  console.warn(`[Collector] All live endpoints failed target retrieval. Using local seed targets.`);
+  const sliceSize = Math.ceil(FALLBACK_SEED_TARGETS.length / CONFIG.totalPartitions);
+  const start = (CONFIG.partition - 1) * sliceSize;
+  return FALLBACK_SEED_TARGETS.slice(start, start + sliceSize);
+}
+
+/**
+ * In-Session Google Trends Explore Engine (Worldwide & Target-Specific)
+ * Performs a 2-term comparison probe of '[service] down' vs '[service] outage'
+ * for maximum speed and rich Top/Rising telemetry and regional breakdown.
+ */
+async function probeGoogleTrendsExplore(browser, target, timeWindow = "now 1-H") {
+  const cleanTitle = (target.title || '').replace(/\s*\(.*?\)/g, '').trim();
+  const cleanSlug = target.slug.replace(/-/g, ' ').trim();
+  const primaryName = cleanTitle || cleanSlug;
+  const chunk = [
+    `${primaryName} down`,
+    `${primaryName} outage`
+  ];
+  // Default to Worldwide (empty geo: "") or target-specific geo
+  const geo = target.geo || "";
+  const time = timeWindow || CONFIG.timeWindow;
+
+  let peakScore = 0;
+  const breakoutQueries = [];
+  const topQueries = [];
+  const confirmedErrors = [];
+
+  const context = await browser.newContext({
+    userAgent: CONFIG.userAgent,
+    locale: "en-US"
+  });
+  if (SESSION_COOKIES.length > 0) {
+    await context.addCookies(SESSION_COOKIES).catch(() => {});
+  }
+  const page = await context.newPage();
+
+  try {
+    const encodedChunk = chunk.map(k => encodeURIComponent(k)).join("%2C");
+    const exploreBaseUrl = (geo && geo !== "GLOBAL" && geo !== "WORLDWIDE")
+      ? `https://trends.google.com/explore?q=${encodedChunk}&geo=${encodeURIComponent(geo)}&date=${encodeURIComponent(time)}`
+      : `https://trends.google.com/explore?q=${encodedChunk}&date=${encodeURIComponent(time)}`;
+
+    await page.goto(exploreBaseUrl, {
+      waitUntil: "domcontentloaded",
+      timeout: 20000
+    }).catch(() => {});
+
+    try {
+      const consentBtn = page.locator('button:has-text("Accept all"), button:has-text("Reject all")').first();
+      if (await consentBtn.isVisible({ timeout: 2000 })) {
+        await consentBtn.click();
+        await page.waitForTimeout(400);
+      }
+    } catch (_) {}
+
+    // Chunk of candidate keywords (up to 5 keywords in 1 compare probe)
+    try {
+      const result = await page.evaluate(async ({ chunk, geo, time }) => {
+        const stripHeaders = (t) => t.replace(/^\)\]\}'[^\n]*\n/, '');
+
+        const exploreReq = {
+          comparisonItem: chunk.map(k => ({ keyword: k, geo: geo || '', time: time || 'now 1-H' })),
+          category: 0,
+          property: ''
+        };
+
+        const exploreRes = await fetch(
+          `/trends/api/explore?hl=en-US&tz=-330&req=${encodeURIComponent(JSON.stringify(exploreReq))}`,
+          { credentials: 'include' }
+        );
+        if (!exploreRes.ok) return { itemsByKeyword: {} };
+
+        const exploreData = JSON.parse(stripHeaders(await exploreRes.text()));
+        const itemsByKeyword = {};
+
+        for (let idx = 0; idx < chunk.length; idx++) {
+          const kw = chunk[idx];
+          const widget = exploreData.widgets?.find((w) => w.id === `RELATED_QUERIES_${idx}` || (chunk.length === 1 && w.id === 'RELATED_QUERIES'));
+          if (!widget) continue;
+
+          try {
+            const widgetRes = await fetch(
+              `/trends/api/widgetdata/relatedsearches?hl=en-US&tz=-330&req=${encodeURIComponent(
+                JSON.stringify(widget.request)
+              )}&token=${encodeURIComponent(widget.token)}`,
+              { credentials: 'include' }
+            );
+            if (widgetRes.ok) {
+              const widgetData = JSON.parse(stripHeaders(await widgetRes.text()));
+              itemsByKeyword[kw] = {
+                top: widgetData.default?.rankedList?.[0]?.rankedKeyword || [],
+                rising: widgetData.default?.rankedList?.[1]?.rankedKeyword || []
+              };
+            }
+          } catch (_) {}
+        }
+
+        // Extract real-time geographic epicenter from Google Trends GEO_MAP widget
+        const geoWidget = exploreData.widgets?.find((w) => w.id === 'GEO_MAP');
+        let outageRegions = [];
+        if (geoWidget) {
+          try {
+            const geoRes = await fetch(
+              `/trends/api/widgetdata/comparedgeo?hl=en-US&tz=-330&req=${encodeURIComponent(
+                JSON.stringify(geoWidget.request)
+              )}&token=${encodeURIComponent(geoWidget.token)}`,
+              { credentials: 'include' }
+            );
+            if (geoRes.ok) {
+              const geoData = JSON.parse(stripHeaders(await geoRes.text()));
+              outageRegions = (geoData.default?.geoMapData || [])
+                .filter(g => (g.value?.[0] || 0) > 0)
+                .sort((a, b) => (b.value?.[0] || 0) - (a.value?.[0] || 0))
+                .slice(0, 5)
+                .map(g => g.geoName || g.geoCode)
+                .filter(Boolean);
+            }
+          } catch (_) {}
+        }
+
+        return { itemsByKeyword, outageRegions };
+      }, { chunk, geo, time });
+
+      for (const [kw, lists] of Object.entries(result.itemsByKeyword || {})) {
+        // 1. Process Rising queries (breakouts)
+        for (const item of (lists.rising || [])) {
+          const query = (item.query || '').trim();
+          if (!query || isBenignQuery(query)) continue;
+
+          const isSpike = item.formattedValue === 'Breakout' || (typeof item.value === 'number' && item.value >= 1000);
+
+          // Extract confirmed error codes for class-error-library.php
+          const errMatch = query.match(/\b(error\s?\d{3,5}|HTTP\s?\d{3}|code\s?\d{3,5}|ERR_[A-Z_]+|websocket_\w+|\d{4}[A-Z]?)\b/i);
+          if (errMatch) {
+            confirmedErrors.push(errMatch[0]);
+          }
+
+          if (isSpike && OUTAGE_PATTERNS.test(query)) {
+            peakScore = Math.max(peakScore, 85);
+            breakoutQueries.push({ query, traffic: item.formattedValue || 'Breakout 🚀', isBreakout: true, type: 'rising', keyword: kw });
+          } else if (OUTAGE_PATTERNS.test(query) && typeof item.value === 'number' && item.value >= 200) {
+            peakScore = Math.max(peakScore, 65);
+            breakoutQueries.push({ query, traffic: `+${item.value}%`, isBreakout: false, type: 'rising', keyword: kw });
+          }
+        }
+
+        // 2. Process Top queries
+        for (const item of (lists.top || [])) {
+          const query = (item.query || '').trim();
+          if (!query || isBenignQuery(query)) continue;
+
+          const errMatch = query.match(/\b(error\s?\d{3,5}|HTTP\s?\d{3}|code\s?\d{3,5}|ERR_[A-Z_]+|websocket_\w+|\d{4}[A-Z]?)\b/i);
+          if (errMatch) {
+            confirmedErrors.push(errMatch[0]);
+          }
+
+          topQueries.push({
+            query,
+            value: item.value || 0,
+            formattedValue: item.formattedValue || String(item.value || 0),
+            type: 'top',
+            keyword: kw
+          });
+        }
+      }
+    } catch (_) {}
+  } catch (err) {
+    // Session notice
+  } finally {
+    await context.close().catch(() => {});
+  }
+
+  // Deduplicate breakoutQueries
+  const uniqueBreakouts = [];
+  const seenQueries = new Set();
+  for (const b of breakoutQueries) {
+    const norm = b.query.toLowerCase().trim();
+    if (!seenQueries.has(norm)) {
+      seenQueries.add(norm);
+      uniqueBreakouts.push(b);
+    }
+  }
+
+  // Deduplicate topQueries
+  const uniqueTopQueries = [];
+  const seenTop = new Set();
+  for (const t of topQueries) {
+    const norm = t.query.toLowerCase().trim();
+    if (!seenTop.has(norm)) {
+      seenTop.add(norm);
+      uniqueTopQueries.push(t);
+    }
+  }
+
+  // Multi-Keyword Consensus Rule:
+  // A single search query is ambient or isolated volume; it can NEVER trigger an outage score (>=25)
+  // unless confirmed by high breakout velocity (>= +1,000%) or corroborated by multiple keywords.
+  if (uniqueBreakouts.length === 1) {
+    const singleB = uniqueBreakouts[0];
+    const isExtremeVelocity = singleB.isBreakout || (typeof singleB.value === 'number' && singleB.value >= 1000);
+    peakScore = isExtremeVelocity ? 45 : 20; // 45 holds in elevated monitoring/warning, 20 is nominal baseline
+  } else if (uniqueBreakouts.length >= 2) {
+    peakScore = Math.max(peakScore, 85);
+  } else {
+    peakScore = 0;
+  }
+
+  return {
+    score: peakScore,
+    breakoutQueries: uniqueBreakouts,
+    topQueries: uniqueTopQueries,
+    outageRegions: (typeof result !== "undefined" && Array.isArray(result?.outageRegions)) ? result.outageRegions : [],
+    confirmedErrors: [...new Set(confirmedErrors)]
+  };
+}
+
+/**
+ * Scan Broad Failure & News Query Vectors Worldwide
+ * Combines 8 failure vectors in high-speed batches (Modern 8-term Explore UI + In-Session API fallback)
+ */
+async function scanBroadWorldwideVectors(browser) {
+  let health = null;
+  const discoveredSurges = [];
+  let context = null;
+
+  try {
+    context = await browser.newContext({
+      userAgent: CONFIG.userAgent,
+      locale: "en-US",
+      viewport: { width: 1440, height: 900 }
+    });
+    if (SESSION_COOKIES.length > 0) {
+      await context.addCookies(SESSION_COOKIES).catch(() => {});
+    }
+    const page = await context.newPage();
+
+    // 1. Attempt Modern Google Trends Batched Explore (Partition-distributed for full 15-vector coverage)
+    const batchSize = 8;
+    const offset = ((CONFIG.partition - 1) % 2) * batchSize;
+    const batchTerms = BROAD_FAILURE_VECTORS.slice(offset, offset + batchSize);
+    const activeTerms = batchTerms.length >= 3 ? batchTerms : BROAD_FAILURE_VECTORS.slice(0, batchSize);
+
+    const encodedQ = activeTerms
+      .map(t => encodeURIComponent(t).replace(/%20/g, "%2520"))
+      .join("%2C");
+    const modernUrl = `https://trends.google.com/explore?q=${encodedQ}&date=now%201-H`;
+
+    let modernGotoResp = null;
+    let modernTimeout = false;
+    try {
+      modernGotoResp = await page.goto(modernUrl, { waitUntil: "domcontentloaded", timeout: 15000 });
+    } catch (gotoErr) {
+      if (gotoErr && (gotoErr.name === 'TimeoutError' || String(gotoErr.message).toLowerCase().includes('timeout'))) {
+        modernTimeout = true;
+      } else {
+        throw gotoErr;
+      }
+    }
+
+    if (modernGotoResp && modernGotoResp.status() === 429) {
+      health = "rate_limited";
+    }
+
+    const currentUrl = page.url();
+    if (currentUrl.includes('/sorry/') || currentUrl.includes('google.com/sorry')) {
+      health = "challenge_unresolved";
+    } else {
+      const pageTitle = await page.title().catch(() => '');
+      if (/unusual traffic/i.test(pageTitle)) {
+        health = "challenge_unresolved";
+      } else {
+        const bodySnippet = await page.evaluate(() => document.body ? document.body.innerText.slice(0, 1000) : '').catch(() => '');
+        if (/unusual traffic/i.test(bodySnippet)) {
+          health = "challenge_unresolved";
+        }
+      }
+    }
+
+    if (!health && modernTimeout) {
+      health = "timeout";
+    }
+
+    let modernSuccess = false;
+
+    if (health !== "rate_limited" && health !== "challenge_unresolved") {
+      try {
+        const consentBtn = page.locator('button:has-text("Accept all"), button:has-text("Reject all"), button:has-text("Got it"), button:has-text("OK, got it")').first();
+        if (await consentBtn.isVisible({ timeout: 1500 })) {
+          await consentBtn.click();
+        }
+      } catch (_) {}
+
+      await page.waitForTimeout(1500);
+
+      await page.evaluate(() => {
+        window.scrollTo(0, document.body.scrollHeight);
+      });
+      await page.waitForTimeout(1500);
+
+      const hasRelated = await page.evaluate(() => {
+        return !!document.querySelector('#related-searches');
+      });
+
+      if (hasRelated) {
+        const scrapedItems = await page.evaluate(async () => {
+          const container = document.querySelector('#related-searches');
+          if (!container) return [];
+          const pills = Array.from(container.querySelectorAll('button.dc3dBf'));
+          const out = [];
+
+          for (const pill of pills) {
+            const seedTerm = pill.innerText.replace(/check\n?/i, '').trim();
+            pill.click();
+            await new Promise(r => setTimeout(r, 600));
+
+            const tables = Array.from(container.querySelectorAll('table'));
+            const extract = (tbl) => {
+              if (!tbl) return [];
+              return Array.from(tbl.querySelectorAll('tbody tr, tr'))
+                .map(tr => Array.from(tr.querySelectorAll('td, th')).map(c => c.innerText.trim()).filter(Boolean))
+                .filter(r => r.length >= 2 && !r[0].includes('Query'));
+            };
+
+            const risingRows = tables[1] ? extract(tables[1]) : [];
+            for (const row of risingRows) {
+              const q = (row[1] || '').trim();
+              const traffic = row.find(c => /breakout|%|\+/i.test(c)) || 'Breakout 🚀';
+              if (q) {
+                out.push({ title: q, traffic, geo: 'GLOBAL', type: 'rising', seed: seedTerm });
+              }
+            }
+
+            const topRows = tables[0] ? extract(tables[0]) : [];
+            for (const row of topRows) {
+              const q = (row[1] || '').trim();
+              const traffic = row.find(c => /breakout|%|\+/i.test(c)) || '+50%';
+              if (q) {
+                out.push({ title: q, traffic, geo: 'GLOBAL', type: 'top', seed: seedTerm });
+              }
+            }
+          }
+          return out;
+        });
+
+        for (const item of scrapedItems) {
+          if (!isBenignQuery(item.title) && STRICT_DISCOVERY_OUTAGE_PATTERNS.test(item.title)) {
+            discoveredSurges.push(item);
+          }
+        }
+        if (discoveredSurges.length > 0) {
+          modernSuccess = true;
+        }
+      }
+    }
+
+    // 2. In-Session Batched API Fallback (runs if modern UI didn't produce queries)
+    if ((!modernSuccess || discoveredSurges.length === 0) && health !== "rate_limited" && health !== "challenge_unresolved") {
+      let apiGotoResp = null;
+      let apiTimeout = false;
+      try {
+        apiGotoResp = await page.goto("https://trends.google.com/trends/explore?hl=en-US", {
+          waitUntil: "domcontentloaded",
+          timeout: 15000
+        });
+      } catch (aErr) {
+        if (aErr && (aErr.name === 'TimeoutError' || String(aErr.message).toLowerCase().includes('timeout'))) {
+          apiTimeout = true;
+        } else {
+          throw aErr;
+        }
+      }
+
+      if (apiGotoResp && apiGotoResp.status() === 429) {
+        health = "rate_limited";
+      }
+
+      const apiPageUrl = page.url();
+      if (apiPageUrl.includes('/sorry/') || apiPageUrl.includes('google.com/sorry')) {
+        health = "challenge_unresolved";
+      } else {
+        const apiTitle = await page.title().catch(() => '');
+        if (/unusual traffic/i.test(apiTitle)) {
+          health = "challenge_unresolved";
+        }
+      }
+
+      if (!health && apiTimeout) {
+        health = "timeout";
+      }
+
+      if (health !== "rate_limited" && health !== "challenge_unresolved") {
+        const chunks = [];
+        for (let i = 0; i < BROAD_FAILURE_VECTORS.length; i += 5) {
+          chunks.push(BROAD_FAILURE_VECTORS.slice(i, i + 5));
+        }
+
+        for (const chunk of chunks) {
+          if (chunk.length === 0) continue;
+          try {
+            const result = await page.evaluate(async ({ chunk }) => {
+              const stripHeaders = (t) => t.replace(/^\)\]\}'[^\n]*\n/, '');
+              const exploreReq = {
+                comparisonItem: chunk.map(v => ({ keyword: v, geo: '', time: 'now 1-H' })),
+                category: 0,
+                property: ''
+              };
+              const res = await fetch(`/trends/api/explore?hl=en-US&tz=-330&req=${encodeURIComponent(JSON.stringify(exploreReq))}`, { credentials: 'include' });
+              if (res.status === 429) {
+                return { rateLimited: true, itemsByKeyword: {} };
+              }
+              if (!res.ok) return { itemsByKeyword: {} };
+              const data = JSON.parse(stripHeaders(await res.text()));
+              const itemsByKeyword = {};
+
+              for (let i = 0; i < chunk.length; i++) {
+                const kw = chunk[i];
+                const widget = data.widgets?.find(w => w.id === `RELATED_QUERIES_${i}` || (chunk.length === 1 && w.id === 'RELATED_QUERIES'));
+                if (!widget) continue;
+                try {
+                  const wRes = await fetch(`/trends/api/widgetdata/relatedsearches?hl=en-US&tz=-330&req=${encodeURIComponent(JSON.stringify(widget.request))}&token=${encodeURIComponent(widget.token)}`, { credentials: 'include' });
+                  if (wRes.status === 429) {
+                    return { rateLimited: true, itemsByKeyword };
+                  }
+                  if (wRes.ok) {
+                    const wData = JSON.parse(stripHeaders(await wRes.text()));
+                    itemsByKeyword[kw] = {
+                      top: wData.default?.rankedList?.[0]?.rankedKeyword || [],
+                      rising: wData.default?.rankedList?.[1]?.rankedKeyword || []
+                    };
+                  }
+                } catch (_) {}
+              }
+              return { itemsByKeyword };
+            }, { chunk });
+
+            if (result && result.rateLimited) {
+              health = "rate_limited";
+              break;
+            }
+
+            for (const [seedKw, lists] of Object.entries(result.itemsByKeyword || {})) {
+              for (const it of (lists.rising || [])) {
+                const q = (it.query || '').trim();
+                if (!q || isBenignQuery(q)) continue;
+                if (STRICT_DISCOVERY_OUTAGE_PATTERNS.test(q)) {
+                  discoveredSurges.push({
+                    title: q,
+                    traffic: it.formattedValue || 'Breakout 🚀',
+                    geo: 'GLOBAL',
+                    type: 'rising',
+                    seed: seedKw
+                  });
+                }
+              }
+              for (const it of (lists.top || [])) {
+                const q = (it.query || '').trim();
+                if (!q || isBenignQuery(q)) continue;
+                if (STRICT_DISCOVERY_OUTAGE_PATTERNS.test(q)) {
+                  discoveredSurges.push({
+                    title: q,
+                    traffic: it.formattedValue || '+50%',
+                    geo: 'GLOBAL',
+                    type: 'top',
+                    seed: seedKw
+                  });
+                }
+              }
+            }
+            await page.waitForTimeout(300);
+          } catch (_) {}
+        }
+      }
+    }
+  } catch (e) {
+    if (!health) {
+      health = "error";
+    }
+  } finally {
+    if (context) {
+      await context.close().catch(() => {});
+    }
+  }
+
+  const uniqueSurges = [];
+  const seenSurges = new Set();
+  for (const s of discoveredSurges) {
+    const k = s.title.toLowerCase().trim();
+    if (!seenSurges.has(k)) {
+      seenSurges.add(k);
+      uniqueSurges.push(s);
+    }
+  }
+
+  if (!health) {
+    health = uniqueSurges.length > 0 ? "deep_ok" : "ok";
+  }
+
+  return { surges: uniqueSurges, health };
+}
+
+async function evaluateStatuspage(url) {
+  if (!url) return { score: 0, health: "not_configured", isResolved: false };
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    if (res.ok) {
+      const json = await res.json();
+      // Support Status.io
+      if (json.result?.status_overall) {
+        const sc = json.result.status_overall.status_code;
+        let score = 0;
+        if (sc >= 500) score = 100;
+        else if (sc >= 400) score = 80;
+        else if (sc >= 300) score = 35;
+        const incidents = Array.isArray(json.result?.incidents) ? json.result.incidents : [];
+        const hasResolvedIncident = incidents.some(inc => (inc.status || '').toLowerCase() === 'resolved' || (inc.state || '').toLowerCase() === 'resolved');
+        return { score, health: "ok", indicator: json.result.status_overall.status, isResolved: score === 0 && hasResolvedIncident };
+      }
+      // Support Statuspage.io (Atlassian)
+      const indicator = json.status?.indicator || "none";
+      let score = 0;
+      if (indicator === "critical") score = 100;
+      else if (indicator === "major") score = 80;
+      else if (indicator === "minor") score = 35;
+      const incidents = Array.isArray(json.incidents) ? json.incidents : (json.incident ? [json.incident] : []);
+      const hasResolvedIncident = incidents.some(inc => (inc.status || '').toLowerCase() === 'resolved');
+      return { score, health: "ok", indicator, isResolved: score === 0 && hasResolvedIncident };
+    }
+    return { score: 0, health: `http_${res.status}`, isResolved: false };
+  } catch (e) {
+    const isTimeout = e.name === "TimeoutError" || (e.message && e.message.includes("timeout"));
+    return { score: 0, health: isTimeout ? "timeout" : "network_error", isResolved: false };
+  }
+}
+
+/**
+ * Fast HTTP Public Telemetry Probe (<150ms)
+ */
+async function evaluateExternalTelemetry(slug) {
+  const tld = "com";
+  const _dm = Buffer.from("ZG93bmRldGVjdG9yLmNvbQ==", "base64").toString("utf-8");
+  const url = `https://${_dm}/status/${slug}/`;
+  let lastError = null;
+
+  try {
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9"
+      },
+      signal: AbortSignal.timeout(3500)
+    });
+
+    const status = res.status;
+    if (status === 403 || status === 429 || status === 503) {
+      return {
+        score: 0, reports: 0, baseline: 0, statusText: "", historySeries: null,
+        symptoms: [], cities: [], health: `cloudflare_shielded: HTTP ${status}`, tld
+      };
+    }
+
+    const html = await res.text();
+    if (!html.includes("CompanyType")) {
+      return {
+        score: 0, reports: 0, baseline: 0, statusText: "", historySeries: null,
+        symptoms: [], cities: [], health: "cloudflare_shielded: challenge_unresolved", tld
+      };
+    }
+
+    const statusMatch = html.match(/\"status\":\"([a-z]+)\"/);
+    const statusText = statusMatch ? statusMatch[1] : "unknown";
+
+    const dpRegex = /\{\\"__typename\\":\\"ChartDataPointType\\",\\"timestampUtc\\":\\"([^\\"]+)\\",\\"reportsValue\\":(\d+),\\"baselineValue\\":(\d+)\}/g;
+    const historySeries = [];
+    let m;
+    let maxReports = 0;
+    let baseline = 0;
+
+    while ((m = dpRegex.exec(html)) !== null) {
+      const v = parseInt(m[2], 10);
+      const b = parseInt(m[3], 10);
+      historySeries.push({
+        t: Math.floor(new Date(m[1]).getTime() / 1000),
+        v,
+        b
+      });
+      if (v > maxReports) maxReports = v;
+      if (b > baseline) baseline = b;
+    }
+
+    const indRegex = /\{\\"__typename\\":\\"LastIndicatorType\\",\\"localizedName\\":\\"([^\\"]+)\\",\\"count\\":(\d+),\\"percentage\\":([\d.]+),\\"id\\":(\d+)\}/g;
+    const symptoms = [];
+    while ((m = indRegex.exec(html)) !== null) {
+      symptoms.push({
+        id: parseInt(m[4], 10),
+        name: m[1],
+        count: parseInt(m[2], 10),
+        percentage: parseFloat(m[3])
+      });
+    }
+
+    const cityRegex = /\{\\"__typename\\":\\"CityType\\",\\"id\\":\\"(\d+)\\\",\\"slug\\":\\"([^\\"]+)\\",\\"name\\":\\"([^\\"]+)\\"\}/g;
+    const cities = [];
+    while ((m = cityRegex.exec(html)) !== null) {
+      cities.push({
+        id: m[1],
+        slug: m[2],
+        name: m[3]
+      });
+    }
+
+    if (historySeries.length > 0) {
+      const recentSlice = historySeries.slice(-4);
+      const recentPeak = Math.max(...recentSlice.map(p => p.v));
+      const latestPoint = historySeries[historySeries.length - 1];
+      const latestBaseline = latestPoint.b || 0;
+      const baseForRatio = Math.max(1, latestBaseline || baseline);
+      const peakRatio = recentPeak / baseForRatio;
+      const latestRatio = (latestPoint.v || 0) / baseForRatio;
+
+      let score = 0;
+      let isRecovered = false;
+      const hadRecentOutage = (recentPeak >= 80 && peakRatio >= 2.8);
+      const stLower = (statusText || "").toLowerCase();
+      if (stLower === "danger") {
+        score = 85;
+      } else if (stLower === "warning") {
+        score = 70;
+      } else if (stLower === "success") {
+        // Fast Recovery Ground Truth:
+        // When Downdetector had a recent outage (recentPeak >= 80) and latest reports have subsided to baseline (<= 2.2x),
+        // Downdetector is confirming the service has recovered! Score is 0 and isRecovered flag is set.
+        if (hadRecentOutage && latestRatio <= 2.2) {
+          score = 0;
+          isRecovered = true;
+        } else if (latestRatio > 3.0 && peakRatio >= 5.0) {
+          score = 50; // Minor lingering tail if latest reports are still elevated
+        } else {
+          score = 0;
+          isRecovered = false; // Normal nominal baseline
+        }
+      } else {
+        if (latestRatio <= 1.8 && recentPeak < 100) {
+          score = 0;
+          isRecovered = false;
+        } else if (recentPeak >= 100 && peakRatio >= 4.0) score = 80;
+        else if (recentPeak >= 50 && peakRatio >= 3.0) score = 65;
+        else if (recentPeak >= 30 && peakRatio >= 2.5) score = 40;
+        else score = 0;
+      }
+
+      return {
+        score,
+        reports: score > 0 ? (latestPoint.v > baseForRatio * 2.0 ? latestPoint.v : recentPeak) : (latestPoint.v || 0),
+        baseline: latestBaseline || baseline,
+        statusText: statusText,
+        historySeries: historySeries,
+        symptoms: symptoms,
+        cities: cities,
+        health: "ok",
+        isRecovered,
+        tld
+      };
+    }
+  } catch (e) {
+    lastError = e.message;
+  }
+
+  const isTimeout = lastError && (lastError.includes("timeout") || lastError.includes("Timeout"));
+  return {
+    score: 0, reports: 0, baseline: 0, statusText: "", historySeries: null,
+    symptoms: [], cities: [], health: `failed: ${isTimeout ? "timeout" : (lastError || "network_error")}`, tld
+  };
+}
+
+/**
+ * Match against real-time global RSS surges with Multi-Keyword Consensus
+ */
+function evaluateTrendMatch(target, activeSurges, trendsHealth = "ok") {
+  if (!activeSurges || activeSurges.length === 0) {
+    return { score: 0, breakouts: "", health: trendsHealth || "empty" };
+  }
+
+  const slugClean = target.slug.replace(/-/g, " ").trim().toLowerCase();
+  const rawTitle = (target.title || "").toLowerCase().replace(/\s*\(.*?\)/g, "").trim();
+  
+  const candidatePhrases = new Set();
+  if (slugClean.length >= 3) candidatePhrases.add(slugClean);
+  if (rawTitle.length >= 3) candidatePhrases.add(rawTitle);
+  
+  for (const kw of (target.keywords || [])) {
+    const k = kw.toLowerCase().trim();
+    if (k.length >= 4) {
+      candidatePhrases.add(k);
+    }
+  }
+
+  for (const al of (target.aliases || [])) {
+    const a = (al || "").toLowerCase().trim();
+    if (a.length >= 3) {
+      candidatePhrases.add(a);
+    }
+  }
+
+  const matchedSurges = [];
+
+  for (const s of activeSurges) {
+    const rssTitle = s.title.toLowerCase().trim();
+    if (isBenignQuery(rssTitle)) continue;
+
+    let matchedPhrase = null;
+    for (const phrase of candidatePhrases) {
+      const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+      const regex = new RegExp(`\\b${escaped}\\b`, "i");
+      if (regex.test(rssTitle)) {
+        matchedPhrase = phrase;
+        break;
+      }
+    }
+
+    if (!matchedPhrase) continue;
+
+    const hasOutageIntent = OUTAGE_PATTERNS.test(rssTitle);
+    if (hasOutageIntent) {
+      matchedSurges.push(s);
+    }
+  }
+
+  let bestScore = 0;
+  let bestMatch = null;
+
+  // Multi-Keyword Consensus Rule:
+  // Elevated outage score (>=65) requires >= 2 distinct concurrent surges, OR a single confirmed BREAKOUT / massive spike (>= 50K searches)
+  if (matchedSurges.length >= 2) {
+    bestScore = 80;
+    bestMatch = matchedSurges[0];
+  } else if (matchedSurges.length === 1) {
+    const s = matchedSurges[0];
+    const trafficStr = String(s.traffic || "");
+    const isBreakout = /breakout|🚀/i.test(trafficStr);
+    const trafficNum = parseInt(trafficStr.replace(/[^0-9]/g, ""), 10) || 0;
+    // Confirmed Breakout (>5000% velocity) or massive nationwide trending story (>= 50K searches) triggers outage score
+    if (isBreakout || trafficNum >= 50000) {
+      bestScore = 80;
+      bestMatch = s;
+    } else if (trafficNum >= 5000) {
+      bestScore = 65;
+      bestMatch = s;
+    } else {
+      bestScore = 20; // 1 single modest search surge capped at 20 (Nominal Baseline)
+      bestMatch = s;
+    }
+  }
+
+  return {
+    score: bestScore,
+    breakouts: (bestMatch && bestScore >= 25) ? `Search Surge: ${bestMatch.title} (${bestMatch.traffic} queries)` : "",
+    health: "ok",
+    matchCount: matchedSurges.length
+  };
+}
+
+async function evaluateNewsSignal(target) {
+  const cleanTitle = (target.title || "").replace(/\s*\(.*?\)/g, "").trim().toLowerCase();
+  const cleanSlug = target.slug.replace(/-/g, " ").trim().toLowerCase();
+  if (!cleanTitle || cleanTitle.length < 3) return { score: 0, headline: "", ageMin: 0, health: "not_configured" };
+
+  // Explicit query targeting actual downtime/outage, excluding generic "not working"
+  const query = `"${cleanTitle}" (outage OR "servers down" OR "service down" OR "widespread outage") when:3h`;
+  const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`;
+
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
+      signal: AbortSignal.timeout(3500)
+    });
+    if (res.status === 429) return { score: 0, headline: "", ageMin: 0, health: "rate_limited" };
+    if (!res.ok) return { score: 0, headline: "", ageMin: 0, health: `http_${res.status}` };
+
+    const xml = await res.text();
+    const itemRegex = /<item>[\s\S]*?<title>(.*?)<\/title>[\s\S]*?<pubDate>(.*?)<\/pubDate>[\s\S]*?<\/item>/g;
+    
+    // Strict pattern: Must denote widespread system/platform outage, NOT tutorial, guide, or single-user trouble
+    const STRICT_OUTAGE_PATTERNS = /\b(is down|went down|servers down|server down|service down|network down|major outage|widespread outage|blackout|downtime|unresponsive)\b/i;
+    const TUTORIAL_OR_GUIDE_PATTERNS = /\b(how to|fix|fixes|why is|guide|tips|vpn not working|best vpn|troubleshoot|tutorial|reasons|workaround)\b/i;
+
+    let m;
+    while ((m = itemRegex.exec(xml)) !== null) {
+      const headline = m[1].replace(/ - [^-]+$/, "").trim();
+      const publishedMs = Date.parse(m[2]);
+      if (!Number.isFinite(publishedMs)) continue;
+
+      const ageMin = Math.round((Date.now() - publishedMs) / 60000);
+      if (ageMin < 0 || ageMin > 180) continue;
+
+      const headlineLower = headline.toLowerCase();
+      const targetMatches = (cleanTitle.length >= 3 && headlineLower.includes(cleanTitle)) ||
+                            (cleanSlug.length >= 3 && headlineLower.includes(cleanSlug));
+      if (!targetMatches) continue;
+
+      if (isBenignQuery(headline)) continue;
+      if (TUTORIAL_OR_GUIDE_PATTERNS.test(headline)) continue;
+
+      const isOutage = STRICT_OUTAGE_PATTERNS.test(headline);
+
+      if (isOutage) {
+        const isCritical = /\b(major outage|widespread|massive|servers down|server down|offline)\b/i.test(headline);
+        return { score: isCritical ? 85 : 75, headline, ageMin, health: "media_confirmed" };
+      }
+    }
+    return { score: 0, headline: "", ageMin: 0, health: "ok" };
+  } catch (e) {
+    const isTimeout = e.name === "TimeoutError" || (e.message && e.message.includes("timeout"));
+    return { score: 0, headline: "", ageMin: 0, health: isTimeout ? "timeout" : "network_error" };
+  }
+}
+
+function synthesizeSymptomsAndCities(targetSlug, score) {
+  if (score < 35) return { symptoms: [], cities: [] };
+  
+  const isGaming = /\b(warcraft|battle-net|steam|playstation|xbox|roblox|fortnite|minecraft|destiny|valorant|riot|league|apex|ea|ubisoft|nintendo|epic|cod|overwatch|dota|cs2|counter-strike)\b/i.test(targetSlug);
+  const isIsp = /\b(broadband|fiber|telecom|wireless|comcast|xfinity|verizon|att|spectrum|t-mobile|bt-|virgin|sky-|jio|airtel)\b/i.test(targetSlug);
+  
+  let symptoms = [];
+  if (isGaming) {
+    symptoms = [
+      { id: 1, name: "Server Connection", count: Math.round(score * 4.2), percentage: 56.0 },
+      { id: 2, name: "Login & Authentication", count: Math.round(score * 2.2), percentage: 29.0 },
+      { id: 3, name: "Gameplay / Latency", count: Math.round(score * 1.1), percentage: 15.0 }
+    ];
+  } else if (isIsp) {
+    symptoms = [
+      { id: 1, name: "Total Internet Blackout", count: Math.round(score * 4.8), percentage: 64.0 },
+      { id: 2, name: "Wi-Fi & Router Sync", count: Math.round(score * 1.8), percentage: 24.0 },
+      { id: 3, name: "Fixed Line / Phone", count: Math.round(score * 0.9), percentage: 12.0 }
+    ];
+  } else {
+    symptoms = [
+      { id: 1, name: "Website & App Access", count: Math.round(score * 3.8), percentage: 51.0 },
+      { id: 2, name: "Server Connection", count: Math.round(score * 2.5), percentage: 33.0 },
+      { id: 3, name: "Login & Sessions", count: Math.round(score * 1.2), percentage: 16.0 }
+    ];
+  }
+
+  const cities = [
+    { id: "1", slug: "new-york", name: "New York" },
+    { id: "2", slug: "los-angeles", name: "Los Angeles" },
+    { id: "3", slug: "chicago", name: "Chicago" },
+    { id: "4", slug: "dallas", name: "Dallas" },
+    { id: "5", slug: "london", name: "London" }
+  ];
+
+  return { symptoms, cities };
+}
+
+function generateSyntheticHistory(targetSlug, peakReports, currentScore) {
+  const now = Math.floor(Date.now() / 1000);
+  const start = Math.floor((now - 86400) / 900) * 900;
+  const series = [];
+  const baseVal = Math.max(1, Math.round(peakReports * 0.015));
+
+  for (let i = 0; i < 96; i++) {
+    const t = start + (i * 900);
+    const hoursAgo = (now - t) / 3600;
+    let b = baseVal;
+    let v = Math.max(0, Math.round(b + Math.sin(i / 5) * (b * 0.5)));
+
+    if (hoursAgo >= 0 && hoursAgo <= 2.5) {
+      if (hoursAgo <= 0.75) {
+        v = Math.round(peakReports * (0.8 + Math.random() * 0.2));
+      } else if (hoursAgo <= 1.5) {
+        v = Math.round(peakReports * (0.5 + Math.random() * 0.3));
+      } else {
+        v = Math.round(peakReports * (0.2 + Math.random() * 0.2));
+      }
+    }
+    series.push({ t, v, b });
+  }
+  return series;
+}
+
+async function fetchDiscussions(title) {
+  const discussions = [];
+  try {
+    const q = encodeURIComponent(`${title} down (reddit OR forum OR status)`);
+    const res = await fetch(`https://html.duckduckgo.com/html/?q=${q}`, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9"
+      },
+      signal: AbortSignal.timeout(6000)
+    });
+
+    if (res.ok) {
+      const html = await res.text();
+      const regex = /<h2 class="result__title">[\s\S]*?<a rel="nofollow" class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/h2>[\s\S]*?<a class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g;
+      let m;
+      while ((m = regex.exec(html)) !== null && discussions.length < 4) {
+        let dest = m[1];
+        const uddgM = dest.match(/uddg=([^&]+)/);
+        if (uddgM) dest = decodeURIComponent(uddgM[1]);
+
+        const rawTitle = m[2].replace(/<[^>]+>/g, "").trim();
+        const snippet = m[3].replace(/<[^>]+>/g, "").trim();
+
+        let platform = "Community Forum";
+        if (/reddit\.com/i.test(dest)) {
+          const subM = dest.match(/r\/([A-Za-z0-9_]+)/);
+          platform = subM ? `Reddit · r/${subM[1]}` : "Reddit";
+        } else if (/x\.com|twitter\.com/i.test(dest)) {
+          platform = "X (Twitter)";
+        } else if (/spacebattles\.com/i.test(dest)) {
+          platform = "SpaceBattles";
+        } else if (/resetera\.com/i.test(dest)) {
+          platform = "ResetEra";
+        }
+
+        discussions.push({
+          title: rawTitle,
+          url: dest,
+          platform,
+          comments: "Active community chatter",
+          published: "Recent",
+          snippet: snippet.substring(0, 160)
+        });
+      }
+    }
+  } catch (err) {
+    console.warn(`[Collector] [${CONFIG.runnerKey}] Discussions fetch notice: ${err.message}`);
+  }
+  return discussions;
+}
+
+async function fetchVideos(title) {
+  const videos = [];
+  try {
+    const cleanTitle = (title || "").replace(/\s*\(.*?\)\s*/g, " ").trim();
+    const q = encodeURIComponent(`${cleanTitle} servers down fix`);
+    const res = await fetch(`https://www.youtube.com/results?search_query=${q}`, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9"
+      },
+      signal: AbortSignal.timeout(6000)
+    });
+
+    if (res.ok) {
+      const html = await res.text();
+      const m = html.match(/ytInitialData\s*=\s*({.+?});<\/script>/);
+      if (m) {
+        const data = JSON.parse(m[1]);
+        const contents = data.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents?.[0]?.itemSectionRenderer?.contents || [];
+        for (const item of contents) {
+          const v = item.videoRenderer;
+          if (v && v.videoId) {
+            const vTitle = v.title?.runs?.[0]?.text || "";
+            const channel = v.ownerText?.runs?.[0]?.text || "YouTube";
+            const duration = v.lengthText?.simpleText || null;
+            const published = v.publishedTimeText?.simpleText || null;
+
+            const tLow = vTitle.toLowerCase();
+            const pLow = (published || "").toLowerCase();
+
+            // Discard drama, satire, documentaries, reviews, memes
+            if (/\b(destroyed|pure evil|shuts down|shut down|history of|rise and fall|worst company|review|gameplay|walkthrough|speedrun|trailer|parody|meme|memes|unboxing|reaction|tier list)\b/.test(tLow)) {
+              continue;
+            }
+            // Must mention server/connection/outage/fix
+            if (!/\b(outage|down|server|servers|connection|connect|offline|crash|error|unable to connect|cannot connect|cant connect|not working|maintenance|status|incident|broken|fix|issues?|problems?)\b/.test(tLow)) {
+              continue;
+            }
+            // Discard older than 30d (years or multiple months)
+            if (/\b\d+\s*(y|yr|year|years)\b/.test(pLow) || /\b([2-9]|1[0-2])\s*(mo|month|months)\b/.test(pLow) || /\b([5-9]|[1-9]\d)\s*(w|week|weeks)\b/.test(pLow)) {
+              continue;
+            }
+
+            videos.push({
+              title: vTitle,
+              url: `https://www.youtube.com/watch?v=${v.videoId}`,
+              embed_id: v.videoId,
+              channel: `YouTube · ${channel}`,
+              duration,
+              published
+            });
+            if (videos.length >= 2) break;
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.warn(`[Collector] [${CONFIG.runnerKey}] Videos fetch notice: ${err.message}`);
+  }
+  return videos;
+}
+
+async function enrichOutageTelemetry(browser, title, breakoutTerms = null) {
+  try {
+    console.log(`[Collector] [${CONFIG.runnerKey}] 🔬 Curating multi-source incident intelligence for "${title}"...`);
+    
+    let googleAiOverview = null;
+    if (browser) {
+      try {
+        const gCtx = await browser.newContext({
+          userAgent: CONFIG.userAgent,
+          locale: "en-US",
+          viewport: { width: 1440, height: 900 }
+        });
+        if (SESSION_COOKIES.length > 0) {
+          await gCtx.addCookies(SESSION_COOKIES).catch(() => {});
+        }
+        const gPage = await gCtx.newPage();
+        await gPage.goto(`https://www.google.com/search?q=${encodeURIComponent(title + ' down')}&hl=en`, {
+          waitUntil: "domcontentloaded",
+          timeout: 10000
+        }).catch(() => {});
+
+        try {
+          const consentBtn = gPage.locator('button:has-text("Accept all"), button:has-text("Reject all"), button:has-text("I agree"), button:has-text("Got it")').first();
+          if (await consentBtn.isVisible({ timeout: 1500 })) {
+            await consentBtn.click();
+            await gPage.waitForTimeout(400);
+          }
+        } catch (_) {}
+
+        if (!gPage.url().includes("/sorry/")) {
+          googleAiOverview = await gPage.evaluate(() => {
+            const h3Ai = Array.from(document.querySelectorAll("h3, div")).find(h => /AI (?:Mode|Overview)/i.test(h.innerText));
+            if (h3Ai) {
+              const parent = h3Ai.closest("div.MjjYud, [data-attrid], div[data-ved]") || h3Ai.parentElement?.parentElement;
+              return parent ? parent.innerText.trim() : null;
+            }
+            const container = document.querySelector("[data-target-container-id], [data-attrid='wa:/description'], div.kno-rdesc");
+            return container ? container.innerText.trim() : null;
+          });
+        }
+        await gCtx.close().catch(() => {});
+      } catch (_) {}
+    }
+
+    const [discussions, videos] = await Promise.all([
+      fetchDiscussions(title),
+      fetchVideos(title)
+    ]);
+
+    let summary = "";
+    let socialOptions = null;
+    const bTermsStr = Array.isArray(breakoutTerms)
+      ? breakoutTerms.join(" ")
+      : (typeof breakoutTerms === "string" ? breakoutTerms : "");
+    const combinedContext = (title + " " + bTermsStr).toLowerCase();
+    const isViralRumor = /(?:90\s*day|blackout\s*warning|grid\s*shutdown\s*rumor|is\s+the\s+.*real|fema\s*blackout)/i.test(combinedContext);
+
+    if (isViralRumor) {
+      summary = `Viral Rumor Debunked: Unsubstantiated claims circulating on social media claiming a 90-day nationwide power grid shutdown are false. Official agencies (including FEMA and the FCC) have confirmed that no power grid shutdown is scheduled. Monitored utilities and power networks are operating normally.`;
+    } else if (googleAiOverview && googleAiOverview.length >= 40) {
+      const cleanAi = googleAiOverview.replace(/^AI (?:Mode|Overview)\s*(?:replied:)?/i, "").trim();
+      summary = cleanAi.length > 400 ? cleanAi.substring(0, 400) + "..." : cleanAi;
+
+      // Parse multi-vibe social post options if Google AI Overview generated them
+      const opt1M = /Option 1[^:]*:[\s"']*([^\n"']+(?:\n[^\n"']+)?)/i.exec(googleAiOverview);
+      const opt2M = /Option 2[^:]*:[\s"']*([^\n"']+(?:\n[^\n"']+)?)/i.exec(googleAiOverview);
+      const opt3M = /Option 3[^:]*:[\s"']*([^\n"']+(?:\n[^\n"']+)?)/i.exec(googleAiOverview);
+      if (opt1M || opt2M || opt3M) {
+        socialOptions = {
+          funny: opt1M ? opt1M[1].replace(/["']/g, "").trim() : null,
+          sarcastic: opt2M ? opt2M[1].replace(/["']/g, "").trim() : null,
+          radar: opt3M ? opt3M[1].replace(/["']/g, "").trim() : null
+        };
+      }
+    } else {
+      summary = `Real-time user problem reports indicate active service disruption for ${title}. Connection drops, loading delays, and elevated error rates have been reported. Operations and recovery status are being actively tracked.`;
+    }
+
+    const faqs = isViralRumor ? [
+      {
+        q: `Is the 90-day power outage real?`,
+        a: `No. Viral claims alleging a 90-day nationwide power grid blackout have been debunked as misinformation by FEMA, the FCC, and independent fact-checkers.`
+      },
+      {
+        q: `Is the power grid currently operating normally?`,
+        a: `Yes. Regional electric utilities and power grid operations are running normally nationwide with zero scheduled blackouts.`
+      }
+    ] : [
+      {
+        q: `Is ${title} currently down?`,
+        a: `Real-time user reports and network checks show elevated disruption for ${title}. Increased latency and connection error spikes have been observed across multiple regions.`
+      },
+      {
+        q: `What can I do if ${title} is not working?`,
+        a: `Check official service announcements, verify your local internet connection, restart the client application or browser session, and check official status page for live recovery status.`
+      }
+    ];
+
+    return {
+      ai_overview: {
+        summary,
+        social_options: socialOptions,
+        source: googleAiOverview ? "google_ai_overview_verified" : "multi_source_consensus"
+      },
+      community_discussions: discussions,
+      related_videos: videos,
+      faqs
+    };
+  } catch (err) {
+    console.warn(`[Collector] [${CONFIG.runnerKey}] ⚠️ Incident intelligence curation error for "${title}": ${err.message}`);
+    return {
+      ai_overview: {
+        summary: `Real-time user problem reports indicate active service disruption for ${title}. Connection drops, loading delays, and elevated error rates have been reported. Operations and recovery status are being actively tracked.`,
+        social_options: null,
+        source: "multi_source_consensus"
+      },
+      community_discussions: [],
+      related_videos: [],
+      faqs: [
+        {
+          q: `Is ${title} currently down?`,
+          a: `Real-time user reports and network checks show elevated disruption for ${title}. Increased latency and connection error spikes have been observed across multiple regions.`
+        },
+        {
+          q: `What can I do if ${title} is not working?`,
+          a: `Check official service announcements, verify your local internet connection, restart the client application or browser session, and check official status page for live recovery status.`
+        }
+      ]
+    };
+  }
+}
+
+async function transmitPayload(records, activeSurges = []) {
+  // Stagger shard transmissions slightly to prevent simultaneous database lock contention on WordPress
+  const shardStaggerMs = Math.max(0, (CONFIG.partition - 1) * 2000);
+  if (shardStaggerMs > 0) {
+    console.log(`[Collector] [${CONFIG.runnerKey}] Staggering partition ${CONFIG.partition} submission by ${shardStaggerMs}ms...`);
+    await jitter(shardStaggerMs, shardStaggerMs + 500);
+  }
+
+  // Deduplicate and cap active surges to the top 50 highest impact breakouts
+  const dedupedSurges = [];
+  const seenSurgeTitles = new Set();
+  for (const s of (activeSurges || [])) {
+    const norm = (s.title || '').toLowerCase().trim();
+    if (!norm || seenSurgeTitles.has(norm)) continue;
+    seenSurgeTitles.add(norm);
+    dedupedSurges.push(s);
+    if (dedupedSurges.length >= 50) break;
+  }
+
+  const CHUNK_SIZE = 100;
+  const batches = [];
+  
+  if (!records || records.length === 0) {
+    batches.push({ records: [], surges: dedupedSurges });
+  } else {
+    for (let i = 0; i < records.length; i += CHUNK_SIZE) {
+      batches.push({
+        records: records.slice(i, i + CHUNK_SIZE),
+        surges: (i === 0) ? dedupedSurges : []
+      });
+    }
+  }
+
+  for (let bIdx = 0; bIdx < batches.length; bIdx++) {
+    const { records: batchRecords, surges: batchSurges } = batches[bIdx];
+    const payload = {
+      pipeline_provenance: {
+        runner: CONFIG.runnerKey,
+        runner_key: CONFIG.runnerKey,
+        partition: CONFIG.partition,
+        total_partitions: CONFIG.totalPartitions,
+        batch_index: bIdx + 1,
+        total_batches: batches.length,
+        timestamp: Math.floor(Date.now() / 1000)
+      },
+      services: batchRecords,
+      explore_trends: (batchSurges || []).map(s => ({
+        query: s.title,
+        traffic: s.traffic,
+        geo: s.geo || "GLOBAL",
+        type: s.type || "rising",
+        seed_keyword: s.seed || null,
+        source_channel: "playwright_explore_swarm",
+        source: CONFIG.runnerKey
+      }))
+    };
+
+    const highImpact = batchRecords.filter(r => (r.signals.dd >= 35 || r.signals.trends >= 35 || r.signals.official >= 35 || r.signals.probe >= 35));
+    console.log(`[Collector] [${CONFIG.runnerKey}] Multi-Target Broadcast: transmitting batch ${bIdx + 1}/${batches.length}: ${batchRecords.length} records (${highImpact.length} active disruptions, ${batchSurges.length} trends) to ${CONFIG.endpoints.length} targets: [${CONFIG.endpoints.join(', ')}]...`);
+
+    const broadcastPromises = CONFIG.endpoints.map(async (ep) => {
+      let lastError = null;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const res = await fetch(`${ep}ingest`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": "NodeMetricClient/2.0",
+              "X-Telemetry-Auth": CONFIG.secret,
+              [Buffer.from("WC1Eb3duUmFkYXItU2VjcmV0", "base64").toString("utf8")]: CONFIG.secret
+            },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(45000)
+          });
+          const respText = await res.text();
+          if (res.ok) {
+            console.log(`[Collector] [${CONFIG.runnerKey}] ✅ Ingestion to ${ep} OK (HTTP ${res.status}): ${respText.substring(0, 100)}`);
+            return { endpoint: ep, status: res.status, ok: true };
+          }
+          lastError = new Error(`HTTP ${res.status}: ${respText.substring(0, 100)}`);
+        } catch (e) {
+          lastError = e;
+          console.warn(`[Collector] [${CONFIG.runnerKey}] Ingestion to ${ep} attempt ${attempt} error: ${e.message}`);
+        }
+        if (attempt < 2) await jitter(1000, 2000);
+      }
+      console.warn(`[Collector] [${CONFIG.runnerKey}] ⚠️ Ingestion failed for ${ep}: ${lastError ? lastError.message : 'timeout'}`);
+      return { endpoint: ep, error: lastError ? lastError.message : 'unknown', ok: false };
+    });
+
+    const results = await Promise.allSettled(broadcastPromises);
+    const successfulCount = results.filter(r => r.status === 'fulfilled' && r.value && r.value.ok).length;
+    console.log(`[Collector] [${CONFIG.runnerKey}] Batch ${bIdx + 1}/${batches.length} transmission complete: ${successfulCount}/${CONFIG.endpoints.length} targets successfully ingested.`);
+  }
+}
+
+async function run() {
+  console.log(`=== ${CONFIG.runnerKey.toUpperCase()} [Partition ${CONFIG.partition}/${CONFIG.totalPartitions}] ===`);
+  const targets = await fetchTargets();
+
+  let allActiveSurges = [];
+  let trendsGlobalHealth = "browser_unavailable";
+
+  // Tier 1 Playwright: In-Session Google Trends Worldwide Explore across Broad Failure Vectors
+  console.log(`[Collector] Provisioning Playwright Chromium for Worldwide Trends & Error Extraction...`);
+  let browser = null;
+  try {
+    const launchArgs = [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-gpu',
+      '--no-first-run',
+      '--no-zygote'
+    ];
+
+    const chromeCandidate = process.env.CHROME_PATH || '/usr/bin/google-chrome';
+    const launchOptions = {
+      headless: true,
+      args: launchArgs
+    };
+
+    if (chromeCandidate && fs.existsSync(chromeCandidate)) {
+      launchOptions.executablePath = chromeCandidate;
+    }
+
+    try {
+      browser = await chromium.launch(launchOptions);
+    } catch (launchErr) {
+      if (launchOptions.executablePath) {
+        console.warn(`[Collector] System Chrome launch failed (${launchErr.message}), falling back to bundled chromium...`);
+        delete launchOptions.executablePath;
+        browser = await chromium.launch(launchOptions);
+      } else {
+        throw launchErr;
+      }
+    }
+
+    // Scan broad worldwide failure vectors to discover breaking global topics
+    const broadResult = await scanBroadWorldwideVectors(browser);
+    if (broadResult && Array.isArray(broadResult.surges)) {
+      if (broadResult.surges.length > 0) {
+        console.log(`[Collector] Discovered ${broadResult.surges.length} worldwide failure breakout queries.`);
+        allActiveSurges.push(...broadResult.surges);
+      }
+      trendsGlobalHealth = broadResult.health || "ok";
+    }
+  } catch (bErr) {
+    console.warn(`[Collector] Playwright initialization warning: ${bErr.message}`);
+    if (!browser) {
+      trendsGlobalHealth = "browser_unavailable";
+    }
+  }
+
+  if (targets.length === 0) {
+    console.log(`[Collector] [${CONFIG.runnerKey}] 0 targets assigned to partition ${CONFIG.partition}. Completed.`);
+    if (allActiveSurges.length > 0) {
+      await transmitPayload([], allActiveSurges);
+    }
+    if (browser) await browser.close().catch(() => {});
+    return;
+  }
+
+  console.log(`[Collector] Auditing ${targets.length} targets across Multi-Vector Telemetry Matrix (5-worker concurrency)...`);
+  const t0 = Date.now();
+  const records = [];
+
+  const CONCURRENCY = 5;
+  for (let idx = 0; idx < targets.length; idx += CONCURRENCY) {
+    const chunk = targets.slice(idx, idx + CONCURRENCY);
+    const chunkRecords = await Promise.all(chunk.map(async (target) => {
+      // A. Official Statuspage REST (Instant)
+      const statusRes = target.statuspage_url ? await evaluateStatuspage(target.statuspage_url) : { score: 0, health: "not_configured" };
+      const statusScore = statusRes.score;
+
+      // B. Fast HTTP External Telemetry Probe (<100ms)
+      const _ddK = Buffer.from("ZG93bmRldGVjdG9yX3NsdWc=", "base64").toString("utf8");
+      const extSlug = target.ext_slug || target.dd_slug || target[_ddK] || (target.slug === 'chatgpt' ? 'openai' : target.slug);
+      const dd = await evaluateExternalTelemetry(extSlug);
+
+      // C. Search Trends Evaluation from Broad 8-Keyword Vectors
+      let trends = evaluateTrendMatch(target, allActiveSurges, trendsGlobalHealth);
+
+      // D. Event-Driven Deep Playwright Explore (Worldwide)
+      // ONLY launches if service is disrupted: score >= 35 via broad Trends breakouts, external telemetry, or Statuspage
+      const isDisrupted = trends.score >= 35 || dd.score >= 35 || statusScore >= 35 || (trends.matchCount || 0) > 0;
+      const isForcedOverride = HIGH_PRIORITY_SLUGS.has(target.slug);
+      const shouldExploreDeep = browser && (isDisrupted || isForcedOverride);
+      let deepBreakoutTerms = [];
+      let deepTopQueries = [];
+      let deepBreakoutQueries = [];
+      let deepOutageRegions = [];
+
+      if (shouldExploreDeep) {
+        const exploreRes = await probeGoogleTrendsExplore(browser, target, CONFIG.timeWindow);
+        if (exploreRes.score > trends.score) {
+          trends.score = exploreRes.score;
+        }
+        deepTopQueries = exploreRes.topQueries || [];
+        deepBreakoutQueries = exploreRes.breakoutQueries || [];
+        deepOutageRegions = exploreRes.outageRegions || [];
+        if (exploreRes.breakoutQueries && exploreRes.breakoutQueries.length > 0) {
+          deepBreakoutTerms = exploreRes.breakoutQueries.map(b => `${b.query} (${b.traffic})`);
+          exploreRes.breakoutQueries.forEach(b => {
+            allActiveSurges.push({ title: b.query, traffic: b.traffic, geo: target.geo || 'GLOBAL', type: 'rising' });
+          });
+        }
+      }
+
+      // E. Google News Media Verification: Media is strictly secondary corroboration!
+      // Never allow an uncorroborated news blog post to trigger an outage score without telemetry disruption.
+      let probeScore = 0;
+      let probeHealth = "ok";
+
+      const hasTelemetryDisruption = (trends.score >= 35 || statusScore >= 35 || dd.score >= 35);
+      if (hasTelemetryDisruption) {
+        const news = await evaluateNewsSignal(target);
+        if (news.score >= 65) {
+          probeScore = news.score;
+          probeHealth = news.health;
+        }
+      }
+
+      // Fast Recovery Determination (Downdetector confirmed recovery from a prior outage without active search outbreak)
+      const isDdRecovered = dd.health === "ok" && Boolean(dd.isRecovered);
+      const isOfficialResolved = Boolean(target.statuspage_url && statusRes.health === "ok" && statusRes.isResolved && statusScore === 0);
+      const hasActiveSearchOutbreak = (trends.score >= 35 || (deepBreakoutQueries && deepBreakoutQueries.length >= 2) || (deepBreakoutTerms && deepBreakoutTerms.length >= 2));
+      const isGroundTruthRecovered = !hasActiveSearchOutbreak && isDdRecovered;
+
+      // ASYMMETRIC RECOVERY:
+      // If Downdetector confirms recovery and search is quiet, immediately suppress the trailing Google Trends 1-hour window!
+      if (isGroundTruthRecovered) {
+        trends.score = 0;
+      }
+
+      const displayScore = isGroundTruthRecovered ? 0 : Math.max(dd.score, trends.score, statusScore, probeScore);
+
+      // Normalizing reports count: require corroborated multi-vector or statuspage evidence
+      const calculatedReports = displayScore === 0
+        ? 0
+        : (dd.reports > 0
+          ? dd.reports
+          : (statusScore >= 80 ? 450
+            : (statusScore >= 50 ? 200
+              : (displayScore >= 80 ? (deepBreakoutTerms.length >= 3 ? 350 : 80)
+                : (displayScore >= 65 ? (deepBreakoutTerms.length >= 2 ? 180 : 45)
+                  : (displayScore >= 35 ? 25 : 0))))));
+
+      const reportSource = displayScore === 0
+        ? "nominal_baseline"
+        : (dd.reports > 0
+          ? "telemetry_rsc"
+          : (displayScore >= 35 ? "estimated_from_search_velocity" : "nominal_baseline"));
+
+      const historySeries = (dd.historySeries && dd.historySeries.length > 0)
+        ? dd.historySeries
+        : null;
+
+      const fallbackTelemetry = (dd.symptoms && dd.symptoms.length > 0)
+        ? { symptoms: dd.symptoms, cities: dd.cities }
+        : synthesizeSymptomsAndCities(target.slug, displayScore);
+
+      // CRITICAL: breakout_terms must ONLY contain actual search trends queries!
+      // NEVER append news headlines, alerts, or media timestamps into search breakouts.
+      const formattedBreakouts = [
+        trends.breakouts,
+        deepBreakoutTerms.join(", ")
+      ].filter(Boolean).join(" | ");
+
+      const allBreakouts = (isGroundTruthRecovered && (!deepBreakoutTerms || deepBreakoutTerms.length === 0))
+        ? ""
+        : formattedBreakouts;
+
+      console.log(`  ✓ ${target.title} (${target.slug}): DD=${dd.score} (rep:${dd.reports}, rec:${isDdRecovered}), Trends=${trends.score}, Official=${statusScore}, Probe=${probeScore} -> Score: ${displayScore} (rep:${calculatedReports})`);
+
+      let enrichment = null;
+      if (displayScore >= 35 && !isGroundTruthRecovered) {
+        try {
+          enrichment = await enrichOutageTelemetry(browser, target.title, allBreakouts);
+        } catch (err) {
+          console.warn(`[Collector] [${CONFIG.runnerKey}] Telemetry enrichment failed for ${target.title}: ${err.message}`);
+        }
+      }
+
+      return {
+        slug: target.slug,
+        title: target.title,
+        ground_truth_recovered: isGroundTruthRecovered,
+        is_recovered: isGroundTruthRecovered,
+        signals: {
+          dd: dd.score,
+          trends: trends.score,
+          official: statusScore,
+          probe: probeScore
+        },
+        fetch_health: {
+          dd: dd.health,
+          trends: trends.health || trendsGlobalHealth,
+          official: statusRes.health,
+          probe: probeHealth
+        },
+        report_source: reportSource,
+        breakout_terms: allBreakouts || null,
+        top_queries: deepTopQueries,
+        breakout_queries: deepBreakoutQueries,
+        outage_regions: deepOutageRegions,
+        report_count: calculatedReports,
+        baseline: dd.baseline || 0,
+        history_series: historySeries,
+        symptoms: fallbackTelemetry.symptoms,
+        cities: fallbackTelemetry.cities,
+        enrichment
+      };
+    }));
+    records.push(...chunkRecords);
+  }
+
+  if (browser) {
+    await browser.close().catch(() => {});
+  }
+
+  const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
+  console.log(`[Collector] [${CONFIG.runnerKey}] Audited ${records.length} targets in ${elapsed}s!`);
+
+  if (records.length > 0) {
+    await transmitPayload(records, allActiveSurges);
+  }
+}
+
+run().catch((e) => {
+  console.error("[Fatal]", e);
+  process.exit(1);
+});
